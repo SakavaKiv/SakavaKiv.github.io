@@ -5,7 +5,7 @@ permalink: /
 subtitle: <a href='#'>Affiliations</a>. 
 profile:
   align: right
-  image: SakavaKiv1.jpg
+  image: Sakava_Kiv_Professional_Photo.PNG
   image_circular: false # crops the image to make it circular
   address: >
     <p>Dallas, Texas</p>
