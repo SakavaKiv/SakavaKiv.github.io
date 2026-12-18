@@ -198,9 +198,9 @@ ABV and IBU Exploration of Beers
     ## 5 alabama -87.57087 30.32665     1     5      <NA>             7
     ## 6 alabama -87.58806 30.32665     1     6      <NA>             7
 
-![](ABV_and_IBU_Exploration_of_Beers_files/figure-gfm/unnamed-chunk-2-1.png)<!-- -->
+![](../ABV_and_IBU_Exploration_of_Beers_files/figure-gfm/unnamed-chunk-2-1.png)<!-- -->
 \#### Bar Plot of Number of Breweries
-![](ABV_and_IBU_Exploration_of_Beers_files/figure-gfm/unnamed-chunk-3-1.png)<!-- -->
+![](../ABV_and_IBU_Exploration_of_Beers_files/figure-gfm/unnamed-chunk-3-1.png)<!-- -->
 
     ## [1] 47
 
@@ -379,12 +379,12 @@ ABV and IBU Exploration of Beers
     ## Warning in geom_point(size = 1, height = 0.5, width = 0.5, color = "red"):
     ## Ignoring unknown parameters: `height` and `width`
 
-![](ABV_and_IBU_Exploration_of_Beers_files/figure-gfm/unnamed-chunk-5-1.png)<!-- -->
+![](../ABV_and_IBU_Exploration_of_Beers_files/figure-gfm/unnamed-chunk-5-1.png)<!-- -->
 
     ## Warning in geom_point(size = 1, height = 0.5, width = 0.5, color = "red"):
     ## Ignoring unknown parameters: `height` and `width`
 
-![](ABV_and_IBU_Exploration_of_Beers_files/figure-gfm/unnamed-chunk-5-2.png)<!-- -->
+![](../ABV_and_IBU_Exploration_of_Beers_files/figure-gfm/unnamed-chunk-5-2.png)<!-- -->
 
     ## [1] 2410   10
 
@@ -394,7 +394,7 @@ ABV and IBU Exploration of Beers
 
 #### Moving on, we computed the median Alcohol By Volume or ABV. It is a standard measure used to indicate the alcoholic percentage in beverages. And the International Bitterness Units (IBU) measures the bitterness of the beer, which is primarily determined by the number of hops used during the brewing process. The IBU’s are used to provide a standardized scale for measuring bitterness from 0 (no bitterness) to over a 100 (extremely bitter). We showed this with two barplots for Median ABV and Median IBU respectively.
 
-![](ABV_and_IBU_Exploration_of_Beers_files/figure-gfm/unnamed-chunk-6-1.png)<!-- -->![](ABV_and_IBU_Exploration_of_Beers_files/figure-gfm/unnamed-chunk-6-2.png)<!-- -->
+![](../ABV_and_IBU_Exploration_of_Beers_files/figure-gfm/unnamed-chunk-6-1.png)<!-- -->![](../ABV_and_IBU_Exploration_of_Beers_files/figure-gfm/unnamed-chunk-6-2.png)<!-- -->
 \#### 5. Which state has the maximum alcoholic (ABV) beer? Which state
 has the most bitter (IBU) beer?\
 \#### Solution:\
@@ -407,7 +407,7 @@ ABV beer and Oregon has the highest IBU.
 
     ## [1] " OR"
 
-![](ABV_and_IBU_Exploration_of_Beers_files/figure-gfm/unnamed-chunk-7-1.png)<!-- -->![](ABV_and_IBU_Exploration_of_Beers_files/figure-gfm/unnamed-chunk-7-2.png)<!-- -->
+![](../ABV_and_IBU_Exploration_of_Beers_files/figure-gfm/unnamed-chunk-7-1.png)<!-- -->![](../ABV_and_IBU_Exploration_of_Beers_files/figure-gfm/unnamed-chunk-7-2.png)<!-- -->
 
 #### 6. Comment on the summary statistics and distribution of the ABV variable.
 
@@ -426,7 +426,7 @@ ABV beer and Oregon has the highest IBU.
 
     ## [1] 0.01367314
 
-![](ABV_and_IBU_Exploration_of_Beers_files/figure-gfm/unnamed-chunk-8-1.png)<!-- -->
+![](../ABV_and_IBU_Exploration_of_Beers_files/figure-gfm/unnamed-chunk-8-1.png)<!-- -->
 
 #### 7. Is there an apparent relationship between the bitterness of the beer and its alcoholic content? Draw a scatter plot. Make your best judgment of a relationship and EXPLAIN your answer.
 
@@ -440,7 +440,7 @@ ABV beer and Oregon has the highest IBU.
 
     ## `geom_smooth()` using formula = 'y ~ x'
 
-![](ABV_and_IBU_Exploration_of_Beers_files/figure-gfm/unnamed-chunk-9-1.png)<!-- -->
+![](../ABV_and_IBU_Exploration_of_Beers_files/figure-gfm/unnamed-chunk-9-1.png)<!-- -->
 
 #### 8.Budweiser would also like to investigate the difference with respect to IBU and ABV between IPAs (India Pale Ales) and other types of Ale (any beer with “Ale” in its name other than IPA). You decide to use KNN classification to investigate this relationship. Provide statistical evidence one way or the other. In addition, while you have decided to use KNN to investigate this relationship (KNN is required) you may also feel free to supplement your response to this question with any other methods or techniques you have learned. Creativity and alternative solutions are always encouraged.
 
@@ -487,7 +487,7 @@ ABV beer and Oregon has the highest IBU.
     ## [15] 0.8444444 0.8414815 0.8431189 0.8424951 0.8415595 0.8411696 0.8411696
     ## [22] 0.8417154 0.8421053 0.8422612 0.8422612
 
-![](ABV_and_IBU_Exploration_of_Beers_files/figure-gfm/unnamed-chunk-10-1.png)<!-- -->
+![](../ABV_and_IBU_Exploration_of_Beers_files/figure-gfm/unnamed-chunk-10-1.png)<!-- -->
 
     ## [1] 0.8646394
 
@@ -569,7 +569,7 @@ ABV beer and Oregon has the highest IBU.
     ## Call `lifecycle::last_lifecycle_warnings()` to see where this warning was
     ## generated.
 
-![](ABV_and_IBU_Exploration_of_Beers_files/figure-gfm/unnamed-chunk-10-2.png)<!-- -->
+![](../ABV_and_IBU_Exploration_of_Beers_files/figure-gfm/unnamed-chunk-10-2.png)<!-- -->
 
     ## [1] 1412   11
 
@@ -631,6 +631,6 @@ ABV beer and Oregon has the highest IBU.
 
 #### We can infer from this heat map that Budweiser could adjust their beer offerings to include more IPAs and ALEs, particularly those with high IBU values and average IBU respectively, to meet customer demand and capitalize on this popular beer style.
 
-![](ABV_and_IBU_Exploration_of_Beers_files/figure-gfm/unnamed-chunk-11-1.png)<!-- -->
+![](../ABV_and_IBU_Exploration_of_Beers_files/figure-gfm/unnamed-chunk-11-1.png)<!-- -->
 
 ### In conclusion, our study focused on identifying the number of breweries present in each state while also ensuring accurate data merging by matching the first and last six observations. Additionally, we addressed missing values and computed the median ABV and IBU for each state. By examining the summary statistics and distributions of the ABV variable, we were able to determine the state with the maximum ABV and IBU values. We also explored any potential relationship between bitterness and alcohol content, and investigated the differences between IPAs and other types of Ales in terms of IBU and ABV using KNN. Our data science findings provided us with the necessary insights to make important strategic decisions for Budweiser, and we made inferences to provide advice accordingly.
