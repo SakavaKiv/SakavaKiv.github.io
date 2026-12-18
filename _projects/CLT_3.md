@@ -2,7 +2,7 @@
 layout: page
 title: CLT
 description: CLT THM
-img: assets/img/IllustrationCentralTheorem.JPG
+img: assets/img/abvibubeer.PNG
 importance: 3
 category: work
 ---
