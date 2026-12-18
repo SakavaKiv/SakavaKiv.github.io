@@ -1,7 +1,7 @@
 ---
 layout: page
-title: CLT
-description: CLT THM
+title: Exploration of ABV and IBU of Beers
+description: EDA Beers
 img: assets/img/abvibubeer.PNG
 importance: 3
 category: work
