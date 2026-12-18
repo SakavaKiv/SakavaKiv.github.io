@@ -1,3 +1,12 @@
+---
+layout: page
+title: Exploration of ABV & IBU of Beers
+description: Exploration of ABV and IBU of Beers
+img: assets/img/abvibubeer.PNG
+importance: 3
+category: work
+---
+
 ABV and IBU Exploration of Beers
 ================
 2023-03-02
