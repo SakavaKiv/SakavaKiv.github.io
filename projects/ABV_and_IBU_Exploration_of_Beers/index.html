@@ -1,665 +1,891 @@
-<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN" "http://www.w3.org/TR/REC-html40/loose.dtd">
-<html><body><p>#1. How many breweries are present in each state?  
-#Solution:  
-#We can observe from the ordered bar plot the number of breweries that are present in each state.
-```{r}
-#libraries
-library(tm) #text mining library provides the stopwords() function
-library(tidyr)
-library(plyr)
-library(jsonlite)
-library(dplyr)
-library(tidyverse)
-library(ggplot2)
-library(stringr)
-library(plotly)
-library(ggthemes)
-library(caret)
-library(class)
-library(e1071)
-library(usmap)
-#The output of the "codebook" function will be a table that provides information about each variable in the dataset, including its name, label (if any), data type, number of missing values, and summary statistics such as mean, standard deviation, and quartile values.
-#Codebook 
-#library(memisc)
-#codebook(Breweries)
-#codebook(Beers)
-#codebook(merged_data)
+<!DOCTYPE html>
+<html lang="en">
 
-#import  data, merge and remove na values
-Breweries = read.csv(file.choose(), header = TRUE)
-Beers = read.csv(file.choose(), header = TRUE)
-#merged_data &lt;- merge(Breweries, Beers, by.x = "Brew_ID", by.y = "Brewery_id", all = TRUE)
-#merged_data &lt;- na.omit(merged_data)
-#1411x11
-#dim(merged_data)
-#dim(Breweries)
-#head(Breweries)
-#how many states are in the usa, by googling we see that there are 50 states
+  <!-- Head -->
+  <head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">    <!-- Metadata, OpenGraph and Schema.org -->
+    
 
-```
-#US Heat map of the number of Breweries for each state
-```{r}
-#alternative way to create US heat map, but does not knit for some reason
-#library(usmap)
-#US heat map of breweries 
-#nationBrewPlot &lt;- plot_usmap(data = statepop, values = 'breweriesState',labels=TRUE, color = "grey73") + scale_fill_continuous(low = "white", high = "red", name = "Brewery Count", label = scales::comma) + theme(legend.position = "bottom")+labs(title = "Total Brewery Count Per State")
-#nationBrewPlot
-
-library(dplyr)
-library(plotly)
-# group by state and count number of breweries for each state
-Breweries_by_State &lt;- Breweries %&gt;%
-  group_by(State) %&gt;%
-  dplyr::summarize(num_Breweries = n()) 
-
-Breweries_by_State$region &lt;- c("alabama", "alaska", "arizona", "arkansas", "california", 
-                "colorado", "connecticut","district of columbia", "delaware", "florida", "georgia", 
-                "hawaii", "idaho", "illinois", "indiana", "iowa", "kansas", 
-                "kentucky", "louisiana", "maine", "maryland", "massachusetts", 
-                "michigan", "minnesota", "mississippi", "missouri", "montana", 
-                "nebraska", "nevada", "new hampshire", "new jersey", "new mexico", 
-                "new york", "north carolina", "north dakota", "ohio", "oklahoma", 
-                "oregon", "pennsylvania", "rhode island", "south carolina", "south dakota", 
-                "tennessee", "texas", "utah", "vermont", "virginia", "washington", 
-                "west virginia", "wisconsin", "wyoming")
+    <!-- Standard metadata -->
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <title>Exploration of ABV &amp; IBU of Beers | Sakava  Kiv</title>
+    <meta name="author" content="Sakava  Kiv">
+    <meta name="description" content="Exploration of ABV and IBU of Beers">
+    <meta name="keywords" content="jekyll, jekyll-theme, academic-website, portfolio-website">
 
 
-Breweries_by_State
-dim(Breweries_by_State)
-#drop that first column
-Breweries_by_State = Breweries_by_State[-1]
-head(Breweries_by_State)
-states &lt;- map_data("state")
-head(states)
+    <!-- Bootstrap & MDB -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.1/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha256-DF7Zhf293AJxJNTmh5zhoYYIMs2oXitRfBjY+9L//AY=" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/mdbootstrap@4.20.0/css/mdb.min.css" integrity="sha256-jpjYvU3G3N6nrrBwXJoVEYI/0zw8htfFnhT9ljN3JJw=" crossorigin="anonymous">
 
-#merge states and Breweries_by_State tables
-#If all.x = TRUE, then all rows from the "x" data frame will be included in the output, even if there is no matching row in the "y" data frame. If all.x = FALSE (the default), then only the rows from the "x" data frame that have a match in the "y" data frame will be included in the output.
-map.df &lt;- merge(states,Breweries_by_State, by="region", all.x=T)
-head(map.df)
-#map.df
-#order 
-map.df &lt;- map.df[order(map.df$order),]
-head(map.df)
-#plot Map
+    <!-- Fonts & Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@5.15.4/css/all.min.css" integrity="sha256-mUZM63G8m73Mcidfrv5E+Y61y7a12O5mW4ezU3bxqW4=" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/academicons@1.9.1/css/academicons.min.css" integrity="sha256-i1+4qU2G2860dGGIOJscdC30s9beBXjFfzjWLjBRsBg=" crossorigin="anonymous">
+    <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css?family=Roboto:300,400,500,700|Roboto+Slab:100,300,400,500,700|Material+Icons">
 
-```
-#Bar Plot of Number of Breweries
-```{r}
-#bar plot of the number of breweries by state in descending order from left to right
-Breweries_by_State &lt;- Breweries %&gt;%
-group_by(State) %&gt;%
-dplyr::summarize(num_Breweries = n()) 
-gg &lt;- Breweries_by_State %&gt;% 
-ggplot(aes(x = reorder(State, -num_Breweries), y = num_Breweries, fill = State)) +
-geom_bar(stat = "identity") +
-geom_text(aes(label = num_Breweries), vjust = -0.5, size = 3) +
-xlab("State") +
-ylab("Number of breweries") +
-ggtitle("Total Brewery Count Per State") +
-theme(axis.text.x = element_text(angle = 45, hjust = 0.5, size = 8), axis.text.y=element_text(size=13), text=element_text(size=20), legend.position = "none")
-ggplotly(gg)
+    <!-- Code Syntax Highlighting -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/jwarby/jekyll-pygments-themes@master/github.css" media="" id="highlight_theme_light">
 
-#max number of breweries
-max_breweries &lt;- max(Breweries_by_State$num_Breweries)
-max_breweries
-#min number of breweries
-min_breweries &lt;- min(Breweries_by_State$num_Breweries)
-min_breweries
+    <!-- Styles -->
+    
+    <link rel="shortcut icon" href="data:image/svg+xml,&lt;svg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20100%20100%22&gt;&lt;text%20y=%22.9em%22%20font-size=%2290%22&gt;%E2%9A%9B%EF%B8%8F&lt;/text&gt;&lt;/svg&gt;">
+    
+    <link rel="stylesheet" href="/assets/css/main.css">
+    <link rel="canonical" href="https://sakavakiv.github.io/projects/ABV_and_IBU_Exploration_of_Beers/">
+    
+    <!-- Dark Mode -->
+    
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/jwarby/jekyll-pygments-themes@master/native.css" media="none" id="highlight_theme_dark">
 
-# Filter for states with only one brewery
-one_brewery_states &lt;- Breweries_by_State %&gt;% 
-filter(num_Breweries == 1)
-# View the filtered data
-print(one_brewery_states)
+    <script src="/assets/js/theme.js"></script>
+    <script src="/assets/js/dark_mode.js"></script>
+    
 
-# Filter for states with only one brewery
-fortyseven_brewery_states &lt;- Breweries_by_State %&gt;% 
-filter(num_Breweries == 47)
+  </head>
 
-# View the filtered data
-print(fortyseven_brewery_states)
+  <!-- Body -->
+  <body class="fixed-top-nav ">
 
-#get mean number of Breweries for all states
-mean(Breweries_by_State$num_Breweries)
-#the mean number of breweries for states in the US are around 10.94 or 11
+    <!-- Header -->
+    <header>
 
-```
-#2. Merge beer data with the breweries data. Print the first 6 observations and the last six observations to check the merged file.  (RMD only, this does not need to be included in the presentation or the deck.)  
-#Solution  
-#We merged the data and checked that the first 6 and last 6 observations matched up with the head and tail function. This match show that the Breweries and Beer data were merged correctly.  
-```{r}
-#get a feel for data by returning first 6 rows
-head(Beers)
-#get dimension of the data via number of rows and number columns
-dim(Breweries)
-dim(Beers)
-#get names of columns
-names(Breweries)
-names(Beers)
-#get data type of columns
-str(Breweries)
-str(Beers)
+      <!-- Nav Bar -->
+      <nav id="navbar" class="navbar navbar-light navbar-expand-sm fixed-top">
+        <div class="container">
+          <a class="navbar-brand title font-weight-lighter" href="/"><span class="font-weight-bold">Sakava </span>Kiv</a>
+          <!-- Navbar Toggle -->
+          <button class="navbar-toggler collapsed ml-auto" type="button" data-toggle="collapse" data-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+            <span class="sr-only">Toggle navigation</span>
+            <span class="icon-bar top-bar"></span>
+            <span class="icon-bar middle-bar"></span>
+            <span class="icon-bar bottom-bar"></span>
+          </button>
 
-#merge the data by primary key Brew_ID, since Brewery_id is the same thing but a foreign key in Beers data frame
-merged_data &lt;- merge(Breweries, Beers, by.x = "Brew_ID", by.y = "Brewery_id", all = TRUE)
-#get a feel for data by returning first 6 rows
-head(merged_data)
-#get dimension of the data via number of rows and number columns
-#compare dimensions of the data frame so you can see how the data was merged
-#Notice without removing the NA values we have 2410 rows (observations) we can see that there will be 10 columns instead of 11 since the merged data shares Breweries data set primary key Brew_ID 
-dim(merged_data)
-#get names of columns
-names(merged_data)
-#get data type of columns
-str(merged_data)
-##first 6 rows and last 6 rows columns header match means our data merged correctly
-# Print the first 6 observations of the merged data
-head(merged_data, n = 6)
-# Print the last 6 observations of the merged data
-tail(merged_data, n = 6)
-```
-#3. Address the missing values in each column.  
-#Solution:  
-#We addressed the missing values in each column found in our data. Specifically, we found that there were some missing values in the ABV and IBU columns for quite a few beers across different breweries. So, we wanted to see the missing ABV and IBU values to get an idea as to how those data points are spread across the beers overall.  
-#We can see the missing ABV values spread out over the many present ones in this dataset. This gives us confidence that suggests that the data is missing completely at random, so we do not need to include those beers with missing values in our analysis.  
-#We plotted the missing IBU values alongside the present IBU values and the scatter plot presents the missing values that are spread out randomly across the dataset. This is good news, because if the missing values were systematic, it could indicate errors in the data collection process. This random distribution suggests that the missing values is due to chance and not related to any specific characteristics of the different beers in style, state location, or the dataset. Overall, this insight provides us with confidence that the records aren't missing due to any specific bias or systematic errors.  
+          <div class="collapse navbar-collapse text-right" id="navbarNav">
+            <ul class="navbar-nav ml-auto flex-nowrap">
 
-```{r}
-#Delete all if missing completely at random
-#First we need to check for missing values
-dim(merged_data)
-sum(is.na(merged_data))
-str(merged_data)
-sum(is.na(merged_data$Brew_ID))
-sum(is.na(merged_data$Name.x))
-sum(is.na(merged_data$City))
-sum(is.na(merged_data$State))
-sum(is.na(merged_data$Name.y))
-sum(is.na(merged_data$Beer_ID))
-#62 missing values in the ABV column
-sum(is.na(merged_data$ABV))
-#998 missing values in the IBU column
-sum(is.na(merged_data$IBU))
-sum(is.na(merged_data$Style))
-sum(is.na(merged_data$Ounces))
-missing &lt;- is.na(merged_data)
-#missing
-#Example of MCAR idea: The probability of missing does not depend on the data, the covariates: State, Style or Beer itself.  It is as if the wind blew away records at random and ABU and IBU were all equally likely to by blown away (missing).  List wise Deletion OK and Imputation OK!
-#now we need to determine if the values are missing completely at random, so lets check this by plotting the data visually with a scatter plot
-dim(merged_data)
-#merged_data
-#ABV missing values
-#is.na will return TRUE if there is an NA value or FALSE if no NA value 
-#plug in data,data1, and data2
-#We can observe that if we order the data by state or by style we can observe that the data is still spread out through the data providing more confidence that the data for ABV are completely missing at random
-data &lt;- data.frame(x = is.na(merged_data$ABV)) 
-data1 &lt;- data.frame(x = is.na(merged_data$Style)) 
-data2 &lt;- data.frame(x = is.na(merged_data$State)) 
-#Scatter Plot of Missing ABV Values  
-#We can observe from this scatter plot that the ABV values that are missing for the beers are spread out over the many present ones in this data set. This suggests that the data is missing completely at random so we do not need to include those beers.
-gg &lt;- ggplot(data, aes(x = 1:nrow(data), y = x)) +
-  geom_point(size = 1, height = .5, width = .5, color = "red") +
-  xlab("Beers by row number") +
- ylab("ABV Values Present or Missing") +
- labs(title = "Scatter Plot of Missing ABU Values", size = 10) +
- scale_y_discrete(labels = c("Present", "Missing")) +
- scale_x_continuous(breaks = seq(0, nrow(data), by = 100)) +
- theme(axis.text.x = element_text(angle = 90, hjust  = 1)) + 
- theme_classic()
-#ggplotly(gg)
-gg
-#From the plots we can observe that the missing values for ABV are spread out overall the data.
-#This suggest that the data missing completely at random so we can delete all the NA values.
-#The missing values appear to be randomly distributed throughout the data set, it may suggest that the missingness is due to chance.
-#The probability of missing does not depend on the data. 
-#It is as if the wind blew away records at random and ABV, State,  were all equally likely to by blown away (missing). 
-#From the plot we can observe that the missing values for ABV are spread out overall the data, 
-#this suggest that the data missing completely at random so we can delete all the NA values.
-#the missing values appear to be randomly distributed throughout the dataset, it may suggest that the missingness is due to chance.
-#The probability of missing does not depend on the data. 
-#It is as if the wind blew away records at random and ABV, State,  were all equally likely to by blown away (missing). 
+              <!-- About -->
+              <li class="nav-item ">
+                <a class="nav-link" href="/">about</a>
+              </li>
+              
+              <!-- Blog -->
+              <li class="nav-item ">
+                <a class="nav-link" href="/blog/">blog</a>
+              </li>
 
-#IBU
-#Scatter Plot of Missing IBU Values
-#Let's take a closer look at the missing IBU values in our dataset. We plotted the beers with missing IBU values against the present IBU values, and the resulting scatter plot shows us that the missing values are spread out randomly across the dataset. This is good news, because if the missingness was systematic, it could indicate errors in the data collection process.
+              <!-- Other pages -->
+              <li class="nav-item ">
+                <a class="nav-link" href="/projects/">projects</a>
+              </li>
+              <li class="nav-item ">
+                <a class="nav-link" href="/repositories/">repositories</a>
+              </li>
+              <li class="nav-item ">
+                <a class="nav-link" href="/cv/">cv</a>
+              </li>
 
-#This random distribution suggests that the missingness is due to chance, and is not related to any specific characteristics of the beers or the dataset. In other words, it's as if the wind blew away records at random for ABV and IBU values for those beers, making the missingness completely random. This is what we call missing completely at random (MCAR).
-#Overall, this insight helps us to better understand the nature of the missing IBU values and provides us with more confidence that the records aren’t missing due to any specific bias or systematic error in our dataset.
-#plug in data3,data4, and data5
-#We can observe that if we order the data by state or by style we can observe that the data is still spread out through the data providing more confidence that the data for IBU are completely missing at random.
-data3 &lt;- data.frame(x = is.na(merged_data$IBU)) 
-data4 &lt;- data.frame(x = is.na(merged_data$Style)) 
-data5 &lt;- data.frame(x = is.na(merged_data$State)) 
+              <!-- Toogle theme mode -->
+              <li class="toggle-container">
+                <button id="light-toggle" title="Change theme">
+                  <i class="fas fa-moon"></i>
+                  <i class="fas fa-sun"></i>
+                </button>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </nav>
 
-gg &lt;- ggplot(data3, aes(x = 1:nrow(data), y = x)) +
-  geom_point(size = 1, height = .5, width = .5, color = "red") +
-  xlab("Beers by row number") +
-  ylab("IBU Values Present or Missing") +
-  ggtitle("Scatter Plot of Missing IBU values") +
-  scale_y_discrete(labels = c("Present", "Missing")) +
-  scale_x_continuous(breaks = seq(0, nrow(data), by = 100)) +
-  theme(axis.text.x = element_text(angle = 90, hjust = 1)) +
-  theme_classic()
-##ggplotly(gg)
-gg
-#From the plot we can observe that the missing values for IBU are spread out overall the data, 
-#this suggest that the data missing completely at random so we can delete all the NA values. 
-#Given that the ABV and IBU are suggested to be completely missing at random since the scatter plots shows wide spread
-#We can remove these missing values.
-#We will assume that the abv and IBU are missing at random.
-dim(merged_data)
-#merged_data
-```
-#4. Compute the median alcohol content and international bitterness unit for each state. Plot a bar chart to compare.  
-#Solution:  
-#Moving on, we computed the median Alcohol By Volume or ABV. It is a standard measure used to indicate the alcoholic percentage in beverages. And the International Bitterness Units (IBU) measures the bitterness of the beer, which is primarily determined by the number of hops used during the brewing process. The IBU's are used to provide a standardized scale for measuring bitterness from 0 (no bitterness) to over a 100 (extremely bitter). We showed this with two barplots for Median ABV and Median IBU respectively.   
-
-```{r}
-
-#ABV &amp; IBU by State 
-#Moving on, we computed the median alcohol ABV which stands for Alcohol By Volume. It is a standard measure used to indicate the percentage of alcohol in alcoholic beverages and the (IBU) which stands for International Bitterness Units. It's worth a reminder that it is a measure of the bitterness of beer, which is primarily determined by the amount of hops used during the brewing process. IBUs are used to provide a standardized scale for measuring the bitterness of different beers, and can range from 0 (no bitterness) to well over 100 (extremely bitter). We plotted the Median ABV and IBU for each state and plotted a bar chart to compare them.
-
-#Group the data by State and compute median ABV and IBU for each group
-#In the code above, we first group the data by State using the group_by function and then use the summarize function to compute the median ABV and IBU for each group. We then use ggplot2 to plot a bar chart comparing the median ABV and IBU for each state. The geom_bar function is used to create the bars for each variable (ABV and IBU), and the fill parameter is used to set the color of the bars. The labs function is used to set the title and axis labels,Finally, we use the scale_y_continuous function to format the y-axis labels so they don't display in scientific notation.
-
-#Plot the bar chart for ABV
-#ABV by State
-#From this ABV bar plot, we can see that the District of Columbia and Kentucky had the highest median ABV of 6.25%, while Utah had the lowest median ABV of 4%. 
-#na.rm is an argument in many R functions that indicates whether to remove missing values or not. 
-#When na.rm is set to TRUE, any missing values in the data are removed before computation.
-#For example, in the mean() function, if na.rm is set to TRUE, any missing values in the data will be ignored when calculating the mean.
-# Plot the bar chart
-#observe that SD is missing median, since it has so few beweries, it just happen randomly that were missing data for it for IBU. I Imputed the data by looking them up online for the missing IBU values so that SD bar cn be shown.
-#removed na values for all observation in merged_data data frame.
-#remove na values from merged_data
-merged_data &lt;- na.omit(merged_data)
-grouped_data &lt;- merged_data %&gt;% 
-  group_by(State) %&gt;% 
-  summarize(median_ABV = median(ABV, na.rm = TRUE))
-gg &lt;- ggplot(grouped_data, aes(x = reorder(State, median_ABV), y = median_ABV)) +
-  geom_bar(fill = "steelblue2", stat = "identity") +
-  labs(title = "Median ABV by State",
-       x = "State",
-       y = "Median ABV") +
-  theme_classic() +
-  #theme(axis.text.x = element_text(size = 9, angle = 45, vjust = 1, hjust = 0.5)) 
-  scale_y_continuous(labels = function(x) format(x, scientific = FALSE)) +
-  theme(axis.text.x = element_text(angle = 45, hjust = 0.5, size = 11), axis.text.y=element_text(size=13), text=element_text(size=20))
-#ggplotly(gg)
-gg
-
-#Plot the bar chart for IBU
-#IBU by State
-#Now for the IBU bar plot, we can see in terms of IBU, Maine had the highest median IBU of 61, while Wisconsin had the lowest median IBU of 19. 
-grouped_data &lt;- merged_data %&gt;% 
-  group_by(State) %&gt;% 
-  summarize(median_IBU = median(IBU, na.rm = TRUE))
-gg &lt;- ggplot(grouped_data, aes(x = reorder(State, median_IBU), y = median_IBU)) +
-  geom_bar(fill = "darkolivegreen3", stat = "identity") +
-  labs(title = "Median IBU by State",
-       x = "State",
-       y = "Median IBU") +
-  theme_classic() +
-  #theme(axis.text.x = element_text(size = 9, angle = 45, vjust = 1, hjust = 0.5)) 
-  scale_y_continuous(labels = function(x) format(x, scientific = FALSE)) +
-  theme(axis.text.x = element_text(angle = 45, hjust = 0.5, size = 11), axis.text.y=element_text(size=13), text=element_text(size=20))
-#ggplotly(gg) 
-gg
-```
-#5. Which state has the maximum alcoholic (ABV) beer? Which state has the most bitter (IBU) beer?  
-#Solution:  
-# We can observe from the bar plots that Colorado has the highest ABV beer and Oregon has the highest IBU.  
-```{r}
-#we can observe that Colorado as a state has the highest ABV and Oregon has the highest IBU in the US
-#sanity check see output of max for yourself for ABV and IBU to compare against Bar Chart
-#State with max ABV
-
-#This code uses the sprintf() function with the format string "%3f", which specifies that the output should have three decimal places. The max() function is used to get the maximum ABV value from the max_abv dataframe, and the na.rm = TRUE argument is included to remove any missing values (represented by NA) from the calculation.
-#The cat() function is then used to display the maximum ABV value with a descriptive message. You can modify the message as desired.
-#found that colorado has the beer with Highest ABV so going to impute any missing values for this beer so its included into our analysis later
-max_abv_value &lt;- sprintf("%.3f", max(merged_data$ABV, na.rm = TRUE))
-cat("Maximum ABV value:", max_abv_value)
-
-max_ABV_observation &lt;- which.max(merged_data$ABV)
-state_with_max_ABV &lt;- merged_data$State[max_ABV_observation]
-#State with max ABV
-state_with_max_ABV
-
-max_IBU_observation &lt;- which.max(merged_data$IBU)
-state_with_max_IBU &lt;- merged_data$State[max_IBU_observation]
-#State with max IBU
-state_with_max_IBU
+      <!-- Scrolling Progress Bar -->
+      <progress id="progress" value="0">
+        <div class="progress-container">
+          <span class="progress-bar"></span>
+        </div>
+      </progress>
+    </header>
 
 
-#Group by state and calculate maximum ABV
-grouped_data &lt;- merged_data %&gt;% 
-  group_by(State) %&gt;% 
-  summarize(max_ABV = max(ABV, na.rm = TRUE)) %&gt;%
-  filter(!is.na(max_ABV)) %&gt;% # Remove any rows with missing max values
-  arrange(desc(max_ABV)) %&gt;% # Sort by max ABV in descending order
-  head(5) # Select top 5 states by max ABV
+    <!-- Content -->
+    <div class="container mt-5">
+      <!-- page.html -->
+        <div class="post">
 
-#Plot the bar chart of top 5 states in ascending order from left to right
-#We can see the state of Colorado takes the number one spot, with an ABV of 12.8%. 
-gg &lt;- ggplot(grouped_data, aes(x = reorder(State, max_ABV), y = max_ABV, fill = State)) +
-  geom_bar(stat = "identity") +
-  labs(title = "Top 5 States with Most Alcoholic (ABV) Beer",
-       x = "State",
-       y = "Max ABV") +
-  theme_classic() +
-  theme(axis.text.x = element_text(size = 13, angle = 90, vjust = 1, hjust = 0.5), axis.text.y=element_text(size = 13), text=element_text(size = 20)) +
-  scale_y_continuous(labels = function(x) format(x, scientific = FALSE)) +
-  scale_fill_discrete(name = "State")
-#ggplotly(gg)
-gg
+          <header class="post-header">
+            <h1 class="post-title">Exploration of ABV &amp; IBU of Beers</h1>
+            <p class="post-description">Exploration of ABV and IBU of Beers</p>
+          </header>
 
+          <article>
+            <h1 id="abv-and-ibu-exploration-of-beers">ABV and IBU Exploration of Beers</h1>
+<p>2023-03-02</p>
 
-#Group by state and calculate maximum IBU
-grouped_data &lt;- merged_data %&gt;% 
-  group_by(State) %&gt;% 
-  summarize(max_IBU = max(IBU, na.rm = TRUE)) %&gt;%
-  filter(!is.na(max_IBU)) %&gt;% # Remove any rows with missing max values
-  arrange(desc(max_IBU)) %&gt;% # Sort by max ABV in descending order
-  head(5) # Select top 5 states by max ABV
+<h4 id="1-how-many-breweries-are-present-in-each-state">1. How many breweries are present in each state?</h4>
 
-#Plot the bar chart of top 5 states in ascending order from left to right
-#On the other hand, from this bar plot, for the top 5 most bitter (IBU) beers we can see Oregon to be the winner this time, with a whopping IBU score of 138.
-gg&lt;- ggplot(grouped_data, aes(x = reorder(State, max_IBU), y = max_IBU, fill = State)) +
-  geom_bar(stat = "identity") +
-  labs(title = "Top 5 States with Most Bitter (IBU) Beer",
-       x = "State",
-       y = "Max IBU") +
-  theme_classic() +
-  theme(axis.text.x = element_text(size = 13,angle = 90, vjust = 1, hjust = 0.5), axis.text.y=element_text(size=13), text=element_text(size=20)) +
-  scale_y_continuous(labels = function(x) format(x, scientific = FALSE)) +
-  scale_fill_discrete(name = "State")
-#ggplotly(gg)
-gg
-```
-#6. Comment on the summary statistics and distribution of the ABV variable.  
-#Solution:  
-#Here we can see a table of the summary statistics.   
-#Observe that we have the minimum ABV level of 0% for non-alcoholic beers, a maximum ABV level of 12.8%, a Median ABV level of 5.6% and a Mean ABV level of 5.97%.
-#Here we see a histogram of ABV values. Observe that there is a wide range of values for the ABV variable, with many of the value in the range of 4-7%. The distribution appears to be unimodal. Also notice the histogram is roughly symmetric except for the long right tail, which indicates that there are some beers with high ABV values that are considered outliers in this case a Colorado beer.  
-#In general, the ABV variable shows a reasonable range and distribution of values for beer, with most of the beers having a relatively moderate alcohol content.   
+<h4 id="solution">Solution:</h4>
 
-```{r}
-#From the summary statistics and the distribution plot, we can see that the ABV variable has a minimum value of 0%, a maximum value of 12.7%, and a median value of 5.6%. The mean value is slightly higher at 5.97%, which suggests that the distribution is positively skewed, as can be seen from the longer tail on the right side of the histogram.
+<h4 id="we-can-observe-from-the-ordered-bar-plot-the-number-of-breweries-that-are-present-in-each-state">We can observe from the ordered bar plot the number of breweries that are present in each state.</h4>
 
-# Calculate summary statistics for ABV
-abv_summary &lt;- summary(merged_data$ABV)
-abv_summary
-#Standard Deviation of ABV for merged_data data set
-sd(merged_data$ABV)
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>## Warning: package 'tm' was built under R version 4.3.3
 
-#Plot the histogram of ABV
-#Here we can see the distribution of the ABV values expressed as a histogram. Observe that there is a wide range of values for the ABV variable, with the majority of the values concentrated in the range of 4-7%. The distribution appears to be unimodal. Also notice the histogram is roughly symmetric except for the long right tail, which indicates that there are some beers with high ABV values that are considered outliers.
-#In general, the ABV variable shows a reasonable range and distribution of values for beer, with the majority of beers having a relatively moderate alcohol content. However, there are some extreme values that might require further investigation, as they could be due to errors in data entry or some other factors.But not the case I found a one beer in Colorado that has an ABV of 12.8%, which is the outlier.
+## Loading required package: NLP
 
-gg &lt;- ggplot(merged_data, aes(x = ABV)) +
-  geom_histogram(color = "white", fill = "red", bins = 30,
-                 na.rm = TRUE) + 
-  xlab("ABV") +
-  ylab("Count") +
-  labs(title = "Histogram of ABV") +
-  theme_classic() +
-  theme(plot.title = element_text(hjust = 0.5, size = 25),
-        axis.text.x = element_text(size = 20),
-        axis.text.y = element_text(size = 20),
-        axis.title.x = element_text(size = 25),
-        axis.title.y = element_text(size = 25))
-#ggplotly(gg)
-gg
-```
-#7. Is there an apparent relationship between the bitterness of the beer and its alcoholic content? Draw a scatter plot.  Make your best judgment of a relationship and EXPLAIN your answer.  
-#Solution:  
-#Now we explored if there exist an apparent relationship between the bitterness of the beer and its alcoholic content. We can observe this relationship between the alcoholic content (ABV) and bitterness (IBU) of the beers.   
-#The gray dots represent individual beers, and the red line represents a smoothed curve fit of the data.   
-#Overall, there appears to be a slight positive relationship associated between ABV and IBU, but we can see a downward trend later since we account for an outlier that has a high ABV but lower IBU. As the alcoholic content of beer increases, so does its bitterness, as indicated by the general upward trend of the red curve. However, the relationship is not very strong, as there is quite a bit of variability in IBU values for any given ABV value. This suggests that while there is some relationship associated between ABV and IBU, other factors such as the type of beer, brewing methods, and ingredient choices are also important in determining the bitterness of a beer.    
+## Warning: package 'NLP' was built under R version 4.3.1
 
-```{r}
-library(ggplot2)
+## 
+## Attaching package: 'dplyr'
 
-merged_data &lt;- merge(Breweries, Beers, by.x = "Brew_ID", by.y = "Brewery_id", all = TRUE)
-#run na.omit to make the merged_data free of na values this is very important since KNN model will not run if it identifies missing values.
-merged_data &lt;- na.omit(merged_data)
-#Scatter plot of ABV and IBU with Local polynomial regression
-#This scatter plot shows the relationship between the alcoholic content (ABV) and bitterness (IBU) of beer. The gray dots represent individual beers, and the red line represents a smoothed curve fit to the data using the loess method (Local Polynomial regression).
-#Overall, there appears to be a slight positive relationship associated between ABV and IBU. As the alcoholic content of beer increases, so does its bitterness, as indicated by the general upward trend of the red curve. However, the relationship is not very strong, as there is quite a bit of variability in IBU values for any given ABV value. This suggests that while there is some relationship between ABV and IBU, other factors such as the type of beer, brewing methods, and ingredient choices are also important in determining the bitterness of a beer.
+## The following objects are masked from 'package:plyr':
+## 
+##     arrange, count, desc, failwith, id, mutate, rename, summarise,
+##     summarize
 
-gg &lt;- ggplot(merged_data, aes(x = ABV, y = IBU)) +
-  geom_point(color = "darkgray", position = "jitter") +
-  geom_smooth(method = "loess", se = FALSE, color = "red") +
-  labs(title = "Scatter Plot of ABV and IBU",
-       x = "ABV",
-       y = "IBU") +
-  theme_classic() +
-  theme(plot.title = element_text(hjust = 0.5, size = 12), axis.text.x=element_text(size=12), axis.text.y=element_text(size=12), axis.text=element_text(size=30))
-#ggplotly(gg)
-gg
+## The following objects are masked from 'package:stats':
+## 
+##     filter, lag
 
-```
-#8. Budweiser would also like to investigate the difference with respect to IBU and ABV between IPAs (India Pale Ales) and other types of Ale (any beer with "Ale" in its name other than IPA). You decide to use KNN classification to investigate this relationship. Provide statistical evidence one way or the other. In addition, while you have decided to use KNN to investigate this relationship (KNN is required) you may also feel free to supplement your response to this question with any other methods or techniques you have learned. Creativity and alternative solutions are always encouraged.  
-#Solution  
-#Furthermore, we wanted to identify whether there is a relationship between a beer's ABV and IBU values and its classification as an IPA or Ale. To answer this question, we used a machine learning technique called K-Nearest Neighbors to classify beers as either an IPA or Ale based on their ABV and IBU values. To do this, we first ran this analysis multiple times with different training and testing data sets and different values of k, which is the number of nearest neighbors used in the classification. Here we happened to see our best k value is 5 with an accuracy rate around 86%.  
-#The confusion matrix here is a two by two table that summarizes the performance of a classification model by comparing its predictions to the actual labels in a test dataset. Here the rows correspond to the actual classifications and the columns correspond to the predicted classifications. Here we treat Ale as being the positive classification and IPA being the negative classification. The four possible outcomes are:  
-#True positive (TP): The model correctly predicts Ale in this case when the actual is Ale. So, we have 133 beers correctly classified as Ale  
-#False positive (FP): The model predicts Ale when the actual is IPA. So, we have 31 beers incorrectly classified as Ale’s when they were really IPA’s (type 1 error)  
-#False negative (FN): The model predicts IPA when the actual is ALE. So, we have 13 beers that are actually  ALE’S but were predicted to be IPAs. (type 2 error)  
-#And   
-#True negative (TN): The model correctly predicts IPA in this case when the actual is IPA. So, we have 108 beers that are correctly classified as not being ALE’s.  
-#We can observe that the statistic performance results of this KNN model accurately classifies a beer as an ALE or IPA with an 84 percent accuracy rate, which is pretty good. So, we are confident that this Machine learning KNN model is correctly classifying the beers based of the associated relationship of ABV and IBU.   
-#We can visualize the decision boundary for the KNN model, which is a straight line that separates the different types of beers based on their ABV and IBU values. The KNN model uses this boundary to classify new beers as either Ales or IPAs. In general, we can see that IPAs tend to have higher IBU and ABV ranges, but there seems to be also some overlap between the two groups. The decision boundary is set in such a way as to maximize the accuracy of the KNN model in classifying the beers  
-```{r}
-# First we wanted to show different categories of beers of what we are working with.
-# add lager, stout, pilsner, zymurgy, shandy, porter to the broader style list
-# notice merged_Data will have a column called IPAALE to categorize each beer as an IPA, ALE, LAGER, STOUT, PILSNER, ZYMURGY, SHANDY, PORTER, OR NEITHER and get these key words if they are found in the style column of the style name using the grepl function.
-merged_data$IPAAle = case_when(grepl("\\bIPA\\b", merged_data$Style, ignore.case = TRUE) ~ "IPA",
-                             grepl("\\bindia pale ale\\b", merged_data$Style, ignore.case = TRUE) ~ "IPA",
-                             grepl("\\bale\\b", merged_data$Style, ignore.case = TRUE ) ~ "Ale",
-                             grepl("\\blager\\b", merged_data$Style, ignore.case = TRUE) ~ "Lager",
-                             grepl("\\bstout\\b", merged_data$Style, ignore.case = TRUE) ~ "Stout",
-                             grepl("\\bpilsner\\b", merged_data$Style, ignore.case = TRUE) ~ "Pilsner",
-                             grepl("\\bzymurgy\\b", merged_data$Style, ignore.case = TRUE) ~ "Zymurgy",
-                             grepl("\\bshandy\\b", merged_data$Style, ignore.case = TRUE) ~ "Shandy",
-                             grepl("\\bporter\\b", merged_data$Style, ignore.case = TRUE) ~ "Porter",
-                             TRUE ~ "Neither")
-#All the categories of beers listed are merged here into merged_data
-merged_data$IPAAle &lt;- as.factor(merged_data$IPAAle)
-#check what columns are in the merged data so far
-head(merged_data)
-#get names of the columns of the merged_data
-names(merged_data)
+## The following objects are masked from 'package:base':
+## 
+##     intersect, setdiff, setequal, union
 
-#Create new Data Frame so not to confuse
-#Filter Ales and IPAs only
-buzzKNN &lt;- dplyr::filter(merged_data, IPAAle == "IPA" | IPAAle == "Ale")
-iterations = 45
-numks = 25
-#70-30 split
-splitPerc = .70
-set.seed(123)
-masterAcc = matrix(nrow = iterations, ncol = numks)
-#Now we wanted to identify whether there is a relationship between a beer's ABV and IBU values and its classification as an IPA or Ale. To answer this question, we used a machine learning technique called K-Nearest Neighbors (KNN) to classify beers as either an IPA or Ale based on their ABV and IBU values. To do this, we first ran this analysis multiple times with different training and testing data sets and different values of k, which is the number of nearest neighbors used in the classification. Here we happened to see our value for k is 5 with an accuracy rate around 86%.
-for(j in 1:iterations)
-{
-  trainIndices = sample(1:dim(buzzKNN)[1],round(splitPerc * dim(buzzKNN)[1]))
-  train = buzzKNN[trainIndices,]
-  test = buzzKNN[-trainIndices,]
-  for(i in 1:numks)
-  {
-    classifications = knn(train[,c(7,8)],test[,c(7,8)],train$IPAAle, prob = TRUE, k = i)
-    table(classifications,test$IPAAle)
-    CM = confusionMatrix(table(classifications,test$IPAAle))
-    masterAcc[j,i] = CM$overall[1]
-  }
-}
-MeanAcc = colMeans(masterAcc)
-MeanAcc
-#Visually find the best value of k by using it's location in the data frame based on the highest Mean value
-plot(seq(1,numks,1),MeanAcc, type = "l", 
-     col = "#c8201e",
-     main = "Value for K Neighbors vs Accuracy", 
-     sub = "Budweiser Consultation",
-     xlab = "Value of K Neighbors",
-     ylab = "Accuracy Rate (Percentage)")
-# Locate the value of k based on the best MeanAcc in the dataframe
-#match function do Research?
-kvalue = match(max(MeanAcc), MeanAcc)
-max(MeanAcc)
-kvalue
-####### Best value of k = 5 around 0.8646394 Mean Accuracy #####################
-####### Train the model using kvalue #####################
-#Confusion Matrix and Statistics( read Title)
-#The confusion matrix here is a two by two table that summarizes the performance of a classification model by comparing its predictions to the actual labels in a test dataset. Here the rows correspond to the actual classifications and the columns correspond to the predicted classifications. The four possible outcomes are:
-#True positive (TP): The model correctly predicts a positive classification Ale in this case when the actual classification is positive or is Ale. So we have 133 beers correctly classified as Ale
-#False positive (FP): The model predicts a positive classification ale when the actual classification is negative not an Ale but an IPA. So we have 31 beers incorrectly classified as Ale’s when they were really IPA’s (type 1 error)
-#False negative (FN): The model predicts a negative classification IPA in this case when the actual classification is positive or an ALE. So we have 13 beers that are actually  ALE’S but were predicted to be IPAs. (type 2 error)
-#And finally we have
-#True negative (TN): The model correctly predicts a negative classification IPA in this case when the actual classification is negative or an IPA. So we have 108 beers that are correctly classified as not being ALE’s.
-#We can observe that the statistic performance results of this KNN model accurately classifies a beer as an ALE or IPA with an 84 percent accuracy rate, which is pretty good. So we can have confidence this Machine learning KNN model is correctly classifying the beers based of the associated relationship of ABV and IBU. 
-classifications = knn(train[,c(7,8)],test[,c(7,8)],train$IPAAle, prob = TRUE, k = kvalue)
-table(classifications,test$IPAAle)
-CM = confusionMatrix(table(classifications,test$IPAAle))
-### Get details of test using CM ####
-#We can observe here our model has an Accuracy of around 84%, which is really good.
-CM
-dim(merged_data)
+## ── Attaching core tidyverse packages ──────────────────────── tidyverse 2.0.0 ──
+## ✔ forcats   1.0.0     ✔ readr     2.1.4
+## ✔ ggplot2   3.4.2     ✔ stringr   1.5.0
+## ✔ lubridate 1.9.2     ✔ tibble    3.2.1
+## ✔ purrr     1.0.1     
+## ── Conflicts ────────────────────────────────────────── tidyverse_conflicts() ──
+## ✖ ggplot2::annotate() masks NLP::annotate()
+## ✖ dplyr::arrange()    masks plyr::arrange()
+## ✖ purrr::compact()    masks plyr::compact()
+## ✖ dplyr::count()      masks plyr::count()
+## ✖ dplyr::desc()       masks plyr::desc()
+## ✖ dplyr::failwith()   masks plyr::failwith()
+## ✖ dplyr::filter()     masks stats::filter()
+## ✖ purrr::flatten()    masks jsonlite::flatten()
+## ✖ dplyr::id()         masks plyr::id()
+## ✖ dplyr::lag()        masks stats::lag()
+## ✖ dplyr::mutate()     masks plyr::mutate()
+## ✖ dplyr::rename()     masks plyr::rename()
+## ✖ dplyr::summarise()  masks plyr::summarise()
+## ✖ dplyr::summarize()  masks plyr::summarize()
+## ℹ Use the conflicted package (&lt;http://conflicted.r-lib.org/&gt;) to force all conflicts to become errors
+
+## Warning: package 'plotly' was built under R version 4.3.2
+
+## 
+## Attaching package: 'plotly'
+## 
+## The following object is masked from 'package:ggplot2':
+## 
+##     last_plot
+## 
+## The following objects are masked from 'package:plyr':
+## 
+##     arrange, mutate, rename, summarise
+## 
+## The following object is masked from 'package:stats':
+## 
+##     filter
+## 
+## The following object is masked from 'package:graphics':
+## 
+##     layout
+
+## Warning: package 'ggthemes' was built under R version 4.3.1
+
+## Loading required package: lattice
+## 
+## Attaching package: 'caret'
+## 
+## The following object is masked from 'package:purrr':
+## 
+##     lift
+
+## Warning: package 'usmap' was built under R version 4.3.3
+</code></pre></div></div>
+
+<h4 id="us-heat-map-of-the-number-of-breweries-for-each-state">US Heat map of the number of Breweries for each state</h4>
+
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>## # A tibble: 51 × 3
+##    State num_Breweries region              
+##    &lt;chr&gt;         &lt;int&gt; &lt;chr&gt;               
+##  1 " AK"             7 alabama             
+##  2 " AL"             3 alaska              
+##  3 " AR"             2 arizona             
+##  4 " AZ"            11 arkansas            
+##  5 " CA"            39 california          
+##  6 " CO"            47 colorado            
+##  7 " CT"             8 connecticut         
+##  8 " DC"             1 district of columbia
+##  9 " DE"             2 delaware            
+## 10 " FL"            15 florida             
+## # ℹ 41 more rows
+
+## [1] 51  3
+
+## # A tibble: 6 × 2
+##   num_Breweries region    
+##           &lt;int&gt; &lt;chr&gt;     
+## 1             7 alabama   
+## 2             3 alaska    
+## 3             2 arizona   
+## 4            11 arkansas  
+## 5            39 california
+## 6            47 colorado
+
+##        long      lat group order  region subregion
+## 1 -87.46201 30.38968     1     1 alabama      &lt;NA&gt;
+## 2 -87.48493 30.37249     1     2 alabama      &lt;NA&gt;
+## 3 -87.52503 30.37249     1     3 alabama      &lt;NA&gt;
+## 4 -87.53076 30.33239     1     4 alabama      &lt;NA&gt;
+## 5 -87.57087 30.32665     1     5 alabama      &lt;NA&gt;
+## 6 -87.58806 30.32665     1     6 alabama      &lt;NA&gt;
+
+##    region      long      lat group order subregion num_Breweries
+## 1 alabama -87.46201 30.38968     1     1      &lt;NA&gt;             7
+## 2 alabama -87.48493 30.37249     1     2      &lt;NA&gt;             7
+## 3 alabama -87.52503 30.37249     1     3      &lt;NA&gt;             7
+## 4 alabama -87.53076 30.33239     1     4      &lt;NA&gt;             7
+## 5 alabama -87.57087 30.32665     1     5      &lt;NA&gt;             7
+## 6 alabama -87.58806 30.32665     1     6      &lt;NA&gt;             7
+
+##    region      long      lat group order subregion num_Breweries
+## 1 alabama -87.46201 30.38968     1     1      &lt;NA&gt;             7
+## 2 alabama -87.48493 30.37249     1     2      &lt;NA&gt;             7
+## 3 alabama -87.52503 30.37249     1     3      &lt;NA&gt;             7
+## 4 alabama -87.53076 30.33239     1     4      &lt;NA&gt;             7
+## 5 alabama -87.57087 30.32665     1     5      &lt;NA&gt;             7
+## 6 alabama -87.58806 30.32665     1     6      &lt;NA&gt;             7
+
+## # A tibble: 51 × 3
+##    State num_Breweries region              
+##    &lt;chr&gt;         &lt;int&gt; &lt;chr&gt;               
+##  1 " AK"             7 alabama             
+##  2 " AL"             3 alaska              
+##  3 " AR"             2 arizona             
+##  4 " AZ"            11 arkansas            
+##  5 " CA"            39 california          
+##  6 " CO"            47 colorado            
+##  7 " CT"             8 connecticut         
+##  8 " DC"             1 district of columbia
+##  9 " DE"             2 delaware            
+## 10 " FL"            15 florida             
+## # ℹ 41 more rows
+
+## [1] 51  3
+
+## # A tibble: 6 × 2
+##   num_Breweries region    
+##           &lt;int&gt; &lt;chr&gt;     
+## 1             7 alabama   
+## 2             3 alaska    
+## 3             2 arizona   
+## 4            11 arkansas  
+## 5            39 california
+## 6            47 colorado
+
+##        long      lat group order  region subregion
+## 1 -87.46201 30.38968     1     1 alabama      &lt;NA&gt;
+## 2 -87.48493 30.37249     1     2 alabama      &lt;NA&gt;
+## 3 -87.52503 30.37249     1     3 alabama      &lt;NA&gt;
+## 4 -87.53076 30.33239     1     4 alabama      &lt;NA&gt;
+## 5 -87.57087 30.32665     1     5 alabama      &lt;NA&gt;
+## 6 -87.58806 30.32665     1     6 alabama      &lt;NA&gt;
+
+##    region      long      lat group order subregion num_Breweries
+## 1 alabama -87.46201 30.38968     1     1      &lt;NA&gt;             7
+## 2 alabama -87.48493 30.37249     1     2      &lt;NA&gt;             7
+## 3 alabama -87.52503 30.37249     1     3      &lt;NA&gt;             7
+## 4 alabama -87.53076 30.33239     1     4      &lt;NA&gt;             7
+## 5 alabama -87.57087 30.32665     1     5      &lt;NA&gt;             7
+## 6 alabama -87.58806 30.32665     1     6      &lt;NA&gt;             7
+
+##    region      long      lat group order subregion num_Breweries
+## 1 alabama -87.46201 30.38968     1     1      &lt;NA&gt;             7
+## 2 alabama -87.48493 30.37249     1     2      &lt;NA&gt;             7
+## 3 alabama -87.52503 30.37249     1     3      &lt;NA&gt;             7
+## 4 alabama -87.53076 30.33239     1     4      &lt;NA&gt;             7
+## 5 alabama -87.57087 30.32665     1     5      &lt;NA&gt;             7
+## 6 alabama -87.58806 30.32665     1     6      &lt;NA&gt;             7
+</code></pre></div></div>
+
+<p><img src="ABV_and_IBU_Exploration_of_Beers_files/figure-gfm/unnamed-chunk-2-1.png" alt=""><!-- -->
+#### Bar Plot of Number of Breweries
+<img src="ABV_and_IBU_Exploration_of_Beers_files/figure-gfm/unnamed-chunk-3-1.png" alt=""><!-- --></p>
+
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>## [1] 47
+
+## [1] 1
+
+## # A tibble: 4 × 2
+##   State num_Breweries
+##   &lt;chr&gt;         &lt;int&gt;
+## 1 " DC"             1
+## 2 " ND"             1
+## 3 " SD"             1
+## 4 " WV"             1
+
+## # A tibble: 1 × 2
+##   State num_Breweries
+##   &lt;chr&gt;         &lt;int&gt;
+## 1 " CO"            47
+
+## [1] 10.94118
+</code></pre></div></div>
+
+<h4 id="2-merge-beer-data-with-the-breweries-data-print-the-first-6-observations-and-the-last-six-observations-to-check-the-merged-file-rmd-only-this-does-not-need-to-be-included-in-the-presentation-or-the-deck">2. Merge beer data with the breweries data. Print the first 6 observations and the last six observations to check the merged file. (RMD only, this does not need to be included in the presentation or the deck.)</h4>
+
+<h4 id="solution-1">Solution</h4>
+
+<h4 id="we-merged-the-data-and-checked-that-the-first-6-and-last-6-observations-matched-up-with-the-head-and-tail-function-this-match-show-that-the-breweries-and-beer-data-were-merged-correctly">We merged the data and checked that the first 6 and last 6 observations matched up with the head and tail function. This match show that the Breweries and Beer data were merged correctly.</h4>
+
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>##                  Name Beer_ID   ABV IBU Brewery_id
+## 1            Pub Beer    1436 0.050  NA        409
+## 2         Devil's Cup    2265 0.066  NA        178
+## 3 Rise of the Phoenix    2264 0.071  NA        178
+## 4            Sinister    2263 0.090  NA        178
+## 5       Sex and Candy    2262 0.075  NA        178
+## 6        Black Exodus    2261 0.077  NA        178
+##                            Style Ounces
+## 1            American Pale Lager     12
+## 2        American Pale Ale (APA)     12
+## 3                   American IPA     12
+## 4 American Double / Imperial IPA     12
+## 5                   American IPA     12
+## 6                  Oatmeal Stout     12
+
+## [1] 558   4
+
+## [1] 2410    7
+
+## [1] "Brew_ID" "Name"    "City"    "State"
+
+## [1] "Name"       "Beer_ID"    "ABV"        "IBU"        "Brewery_id"
+## [6] "Style"      "Ounces"
+
+## 'data.frame':    558 obs. of  4 variables:
+##  $ Brew_ID: int  1 2 3 4 5 6 7 8 9 10 ...
+##  $ Name   : chr  "NorthGate Brewing " "Against the Grain Brewery" "Jack's Abby Craft Lagers" "Mike Hess Brewing Company" ...
+##  $ City   : chr  "Minneapolis" "Louisville" "Framingham" "San Diego" ...
+##  $ State  : chr  " MN" " KY" " MA" " CA" ...
+
+## 'data.frame':    2410 obs. of  7 variables:
+##  $ Name      : chr  "Pub Beer" "Devil's Cup" "Rise of the Phoenix" "Sinister" ...
+##  $ Beer_ID   : int  1436 2265 2264 2263 2262 2261 2260 2259 2258 2131 ...
+##  $ ABV       : num  0.05 0.066 0.071 0.09 0.075 0.077 0.045 0.065 0.055 0.086 ...
+##  $ IBU       : int  NA NA NA NA NA NA NA NA NA NA ...
+##  $ Brewery_id: int  409 178 178 178 178 178 178 178 178 178 ...
+##  $ Style     : chr  "American Pale Lager" "American Pale Ale (APA)" "American IPA" "American Double / Imperial IPA" ...
+##  $ Ounces    : num  12 12 12 12 12 12 12 12 12 12 ...
+
+##   Brew_ID             Name.x        City State        Name.y Beer_ID   ABV IBU
+## 1       1 NorthGate Brewing  Minneapolis    MN       Pumpion    2689 0.060  38
+## 2       1 NorthGate Brewing  Minneapolis    MN    Stronghold    2688 0.060  25
+## 3       1 NorthGate Brewing  Minneapolis    MN   Parapet ESB    2687 0.056  47
+## 4       1 NorthGate Brewing  Minneapolis    MN  Get Together    2692 0.045  50
+## 5       1 NorthGate Brewing  Minneapolis    MN Maggie's Leap    2691 0.049  26
+## 6       1 NorthGate Brewing  Minneapolis    MN    Wall's End    2690 0.048  19
+##                                 Style Ounces
+## 1                         Pumpkin Ale     16
+## 2                     American Porter     16
+## 3 Extra Special / Strong Bitter (ESB)     16
+## 4                        American IPA     16
+## 5                  Milk / Sweet Stout     16
+## 6                   English Brown Ale     16
+
+## [1] 2410   10
+
+##  [1] "Brew_ID" "Name.x"  "City"    "State"   "Name.y"  "Beer_ID" "ABV"    
+##  [8] "IBU"     "Style"   "Ounces"
+
+## 'data.frame':    2410 obs. of  10 variables:
+##  $ Brew_ID: int  1 1 1 1 1 1 2 2 2 2 ...
+##  $ Name.x : chr  "NorthGate Brewing " "NorthGate Brewing " "NorthGate Brewing " "NorthGate Brewing " ...
+##  $ City   : chr  "Minneapolis" "Minneapolis" "Minneapolis" "Minneapolis" ...
+##  $ State  : chr  " MN" " MN" " MN" " MN" ...
+##  $ Name.y : chr  "Pumpion" "Stronghold" "Parapet ESB" "Get Together" ...
+##  $ Beer_ID: int  2689 2688 2687 2692 2691 2690 2683 2686 2685 2684 ...
+##  $ ABV    : num  0.06 0.06 0.056 0.045 0.049 0.048 0.042 0.08 0.125 0.077 ...
+##  $ IBU    : int  38 25 47 50 26 19 42 68 80 25 ...
+##  $ Style  : chr  "Pumpkin Ale" "American Porter" "Extra Special / Strong Bitter (ESB)" "American IPA" ...
+##  $ Ounces : num  16 16 16 16 16 16 16 16 16 16 ...
+
+##   Brew_ID             Name.x        City State        Name.y Beer_ID   ABV IBU
+## 1       1 NorthGate Brewing  Minneapolis    MN       Pumpion    2689 0.060  38
+## 2       1 NorthGate Brewing  Minneapolis    MN    Stronghold    2688 0.060  25
+## 3       1 NorthGate Brewing  Minneapolis    MN   Parapet ESB    2687 0.056  47
+## 4       1 NorthGate Brewing  Minneapolis    MN  Get Together    2692 0.045  50
+## 5       1 NorthGate Brewing  Minneapolis    MN Maggie's Leap    2691 0.049  26
+## 6       1 NorthGate Brewing  Minneapolis    MN    Wall's End    2690 0.048  19
+##                                 Style Ounces
+## 1                         Pumpkin Ale     16
+## 2                     American Porter     16
+## 3 Extra Special / Strong Bitter (ESB)     16
+## 4                        American IPA     16
+## 5                  Milk / Sweet Stout     16
+## 6                   English Brown Ale     16
+
+##      Brew_ID                        Name.x          City State
+## 2405     556         Ukiah Brewing Company         Ukiah    CA
+## 2406     557       Butternuts Beer and Ale Garrattsville    NY
+## 2407     557       Butternuts Beer and Ale Garrattsville    NY
+## 2408     557       Butternuts Beer and Ale Garrattsville    NY
+## 2409     557       Butternuts Beer and Ale Garrattsville    NY
+## 2410     558 Sleeping Lady Brewing Company     Anchorage    AK
+##                         Name.y Beer_ID   ABV IBU                   Style Ounces
+## 2405             Pilsner Ukiah      98 0.055  NA         German Pilsener     12
+## 2406         Porkslap Pale Ale      49 0.043  NA American Pale Ale (APA)     12
+## 2407           Snapperhead IPA      51 0.068  NA            American IPA     12
+## 2408         Moo Thunder Stout      50 0.049  NA      Milk / Sweet Stout     12
+## 2409  Heinnieweisse Weissebier      52 0.049  NA              Hefeweizen     12
+## 2410 Urban Wilderness Pale Ale      30 0.049  NA        English Pale Ale     12
+</code></pre></div></div>
+
+<h4 id="3-address-the-missing-values-in-each-column">3. Address the missing values in each column.</h4>
+
+<h4 id="solution-2">Solution:</h4>
+
+<h4 id="we-addressed-the-missing-values-in-each-column-found-in-our-data-specifically-we-found-that-there-were-some-missing-values-in-the-abv-and-ibu-columns-for-quite-a-few-beers-across-different-breweries-so-we-wanted-to-see-the-missing-abv-and-ibu-values-to-get-an-idea-as-to-how-those-data-points-are-spread-across-the-beers-overall">We addressed the missing values in each column found in our data. Specifically, we found that there were some missing values in the ABV and IBU columns for quite a few beers across different breweries. So, we wanted to see the missing ABV and IBU values to get an idea as to how those data points are spread across the beers overall.</h4>
+
+<h4 id="we-can-see-the-missing-abv-values-spread-out-over-the-many-present-ones-in-this-dataset-this-gives-us-confidence-that-suggests-that-the-data-is-missing-completely-at-random-so-we-do-not-need-to-include-those-beers-with-missing-values-in-our-analysis">We can see the missing ABV values spread out over the many present ones in this dataset. This gives us confidence that suggests that the data is missing completely at random, so we do not need to include those beers with missing values in our analysis.</h4>
+
+<h4 id="we-plotted-the-missing-ibu-values-alongside-the-present-ibu-values-and-the-scatter-plot-presents-the-missing-values-that-are-spread-out-randomly-across-the-dataset-this-is-good-news-because-if-the-missing-values-were-systematic-it-could-indicate-errors-in-the-data-collection-process-this-random-distribution-suggests-that-the-missing-values-is-due-to-chance-and-not-related-to-any-specific-characteristics-of-the-different-beers-in-style-state-location-or-the-dataset-overall-this-insight-provides-us-with-confidence-that-the-records-arent-missing-due-to-any-specific-bias-or-systematic-errors">We plotted the missing IBU values alongside the present IBU values and the scatter plot presents the missing values that are spread out randomly across the dataset. This is good news, because if the missing values were systematic, it could indicate errors in the data collection process. This random distribution suggests that the missing values is due to chance and not related to any specific characteristics of the different beers in style, state location, or the dataset. Overall, this insight provides us with confidence that the records aren’t missing due to any specific bias or systematic errors.</h4>
+
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>## [1] 2410   10
+
+## [1] 1060
+
+## 'data.frame':    2410 obs. of  10 variables:
+##  $ Brew_ID: int  1 1 1 1 1 1 2 2 2 2 ...
+##  $ Name.x : chr  "NorthGate Brewing " "NorthGate Brewing " "NorthGate Brewing " "NorthGate Brewing " ...
+##  $ City   : chr  "Minneapolis" "Minneapolis" "Minneapolis" "Minneapolis" ...
+##  $ State  : chr  " MN" " MN" " MN" " MN" ...
+##  $ Name.y : chr  "Pumpion" "Stronghold" "Parapet ESB" "Get Together" ...
+##  $ Beer_ID: int  2689 2688 2687 2692 2691 2690 2683 2686 2685 2684 ...
+##  $ ABV    : num  0.06 0.06 0.056 0.045 0.049 0.048 0.042 0.08 0.125 0.077 ...
+##  $ IBU    : int  38 25 47 50 26 19 42 68 80 25 ...
+##  $ Style  : chr  "Pumpkin Ale" "American Porter" "Extra Special / Strong Bitter (ESB)" "American IPA" ...
+##  $ Ounces : num  16 16 16 16 16 16 16 16 16 16 ...
+
+## [1] 0
+
+## [1] 0
+
+## [1] 0
+
+## [1] 0
+
+## [1] 0
+
+## [1] 0
+
+## [1] 62
+
+## [1] 998
+
+## [1] 0
+
+## [1] 0
+
+## [1] 2410   10
+
+## Warning in geom_point(size = 1, height = 0.5, width = 0.5, color = "red"):
+## Ignoring unknown parameters: `height` and `width`
+</code></pre></div></div>
+
+<p><img src="ABV_and_IBU_Exploration_of_Beers_files/figure-gfm/unnamed-chunk-5-1.png" alt=""><!-- --></p>
+
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>## Warning in geom_point(size = 1, height = 0.5, width = 0.5, color = "red"):
+## Ignoring unknown parameters: `height` and `width`
+</code></pre></div></div>
+
+<p><img src="ABV_and_IBU_Exploration_of_Beers_files/figure-gfm/unnamed-chunk-5-2.png" alt=""><!-- --></p>
+
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>## [1] 2410   10
+</code></pre></div></div>
+
+<h4 id="4-compute-the-median-alcohol-content-and-international-bitterness-unit-for-each-state-plot-a-bar-chart-to-compare">4. Compute the median alcohol content and international bitterness unit for each state. Plot a bar chart to compare.</h4>
+
+<h4 id="solution-3">Solution:</h4>
+
+<h4 id="moving-on-we-computed-the-median-alcohol-by-volume-or-abv-it-is-a-standard-measure-used-to-indicate-the-alcoholic-percentage-in-beverages-and-the-international-bitterness-units-ibu-measures-the-bitterness-of-the-beer-which-is-primarily-determined-by-the-number-of-hops-used-during-the-brewing-process-the-ibus-are-used-to-provide-a-standardized-scale-for-measuring-bitterness-from-0-no-bitterness-to-over-a-100-extremely-bitter-we-showed-this-with-two-barplots-for-median-abv-and-median-ibu-respectively">Moving on, we computed the median Alcohol By Volume or ABV. It is a standard measure used to indicate the alcoholic percentage in beverages. And the International Bitterness Units (IBU) measures the bitterness of the beer, which is primarily determined by the number of hops used during the brewing process. The IBU’s are used to provide a standardized scale for measuring bitterness from 0 (no bitterness) to over a 100 (extremely bitter). We showed this with two barplots for Median ABV and Median IBU respectively.</h4>
+
+<p><img src="ABV_and_IBU_Exploration_of_Beers_files/figure-gfm/unnamed-chunk-6-1.png" alt=""><!-- --><img src="ABV_and_IBU_Exploration_of_Beers_files/figure-gfm/unnamed-chunk-6-2.png" alt=""><!-- -->
+#### 5. Which state has the maximum alcoholic (ABV) beer? Which state
+has the most bitter (IBU) beer?<br>
+#### Solution:<br>
+#### We can observe from the bar plots that Colorado has the highest
+ABV beer and Oregon has the highest IBU.</p>
+
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>## Maximum ABV value: 0.128
+
+## [1] " CO"
+
+## [1] " OR"
+</code></pre></div></div>
+
+<p><img src="ABV_and_IBU_Exploration_of_Beers_files/figure-gfm/unnamed-chunk-7-1.png" alt=""><!-- --><img src="ABV_and_IBU_Exploration_of_Beers_files/figure-gfm/unnamed-chunk-7-2.png" alt=""><!-- --></p>
+
+<h4 id="6-comment-on-the-summary-statistics-and-distribution-of-the-abv-variable">6. Comment on the summary statistics and distribution of the ABV variable.</h4>
+
+<h4 id="solution-4">Solution:</h4>
+
+<h4 id="herewe-can-see-a-table-of-the-summary-statistics">Here we can see a table of the summary statistics.</h4>
+
+<h4 id="observe-that-we-have-the-minimum-abv-level-of-0-for-non-alcoholic-beers-a-maximum-abv-level-of-128-a-median-abv-level-of-56-and-a-mean-abv-level-of-597">Observe that we have the minimum ABV level of 0% for non-alcoholic beers, a maximum ABV level of 12.8%, a Median ABV level of 5.6% and a Mean ABV level of 5.97%.</h4>
+
+<h4 id="here-we-see-a-histogram-of-abv-values-observe-that-there-is-a-wide-range-of-values-for-the-abv-variable-with-many-of-the-value-in-the-range-of-4-7-the-distribution-appears-to-be-unimodal-also-notice-the-histogram-is-roughly-symmetric-except-for-the-long-right-tail-which-indicates-that-there-are-some-beers-with-high-abv-values-that-are-considered-outliers-in-this-case-a-colorado-beer">Here we see a histogram of ABV values. Observe that there is a wide range of values for the ABV variable, with many of the value in the range of 4-7%. The distribution appears to be unimodal. Also notice the histogram is roughly symmetric except for the long right tail, which indicates that there are some beers with high ABV values that are considered outliers in this case a Colorado beer.</h4>
+
+<h4 id="in-general-the-abv-variable-shows-a-reasonable-range-and-distribution-of-values-for-beer-with-most-of-the-beers-having-a-relatively-moderate-alcohol-content">In general, the ABV variable shows a reasonable range and distribution of values for beer, with most of the beers having a relatively moderate alcohol content.</h4>
+
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>##    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
+## 0.02700 0.05000 0.05700 0.05995 0.06800 0.12800
+
+## [1] 0.01367314
+</code></pre></div></div>
+
+<p><img src="ABV_and_IBU_Exploration_of_Beers_files/figure-gfm/unnamed-chunk-8-1.png" alt=""><!-- --></p>
+
+<h4 id="7-is-there-an-apparent-relationship-between-the-bitterness-of-the-beer-and-its-alcoholic-content-draw-a-scatter-plot-make-your-best-judgment-of-a-relationship-and-explain-your-answer">7. Is there an apparent relationship between the bitterness of the beer and its alcoholic content? Draw a scatter plot. Make your best judgment of a relationship and EXPLAIN your answer.</h4>
+
+<h4 id="solution-5">Solution:</h4>
+
+<h4 id="now-we-explored-if-there-exist-an-apparent-relationship-between-the-bitterness-of-the-beer-and-its-alcoholic-content-we-can-observe-this-relationship-between-the-alcoholic-content-abv-and-bitterness-ibu-of-the-beers">Now we explored if there exist an apparent relationship between the bitterness of the beer and its alcoholic content. We can observe this relationship between the alcoholic content (ABV) and bitterness (IBU) of the beers.</h4>
+
+<h4 id="the-gray-dots-represent-individual-beers-and-the-red-line-represents-a-smoothed-curve-fit-of-the-data">The gray dots represent individual beers, and the red line represents a smoothed curve fit of the data.</h4>
+
+<h4 id="overall-there-appears-to-be-a-slight-positive-relationship-associated-between-abv-and-ibu-but-we-can-see-a-downward-trend-later-since-we-account-for-an-outlier-that-has-a-high-abv-but-lower-ibu-as-the-alcoholic-content-of-beer-increases-so-does-its-bitterness-as-indicated-by-the-general-upward-trend-of-the-red-curve-however-the-relationship-is-not-very-strong-as-there-is-quite-a-bit-of-variability-in-ibu-values-for-any-given-abv-value-this-suggests-that-while-there-is-some-relationship-associated-between-abv-and-ibu-other-factors-such-as-the-type-of-beer-brewing-methods-and-ingredient-choices-are-also-important-in-determining-the-bitterness-of-a-beer">Overall, there appears to be a slight positive relationship associated between ABV and IBU, but we can see a downward trend later since we account for an outlier that has a high ABV but lower IBU. As the alcoholic content of beer increases, so does its bitterness, as indicated by the general upward trend of the red curve. However, the relationship is not very strong, as there is quite a bit of variability in IBU values for any given ABV value. This suggests that while there is some relationship associated between ABV and IBU, other factors such as the type of beer, brewing methods, and ingredient choices are also important in determining the bitterness of a beer.</h4>
+
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>## `geom_smooth()` using formula = 'y ~ x'
+</code></pre></div></div>
+
+<p><img src="ABV_and_IBU_Exploration_of_Beers_files/figure-gfm/unnamed-chunk-9-1.png" alt=""><!-- --></p>
+
+<h4 id="8budweiser-would-also-like-to-investigate-the-difference-with-respect-to-ibu-and-abv-between-ipas-india-pale-ales-and-other-types-of-ale-any-beer-with-ale-in-its-name-other-than-ipa-you-decide-to-use-knn-classification-to-investigate-this-relationship-provide-statistical-evidence-one-way-or-the-other-in-addition-while-you-have-decided-to-use-knn-to-investigate-this-relationship-knn-is-required-you-may-also-feel-free-to-supplement-your-response-to-this-question-with-any-other-methods-or-techniques-you-have-learned-creativity-and-alternative-solutions-are-always-encouraged">8.Budweiser would also like to investigate the difference with respect to IBU and ABV between IPAs (India Pale Ales) and other types of Ale (any beer with “Ale” in its name other than IPA). You decide to use KNN classification to investigate this relationship. Provide statistical evidence one way or the other. In addition, while you have decided to use KNN to investigate this relationship (KNN is required) you may also feel free to supplement your response to this question with any other methods or techniques you have learned. Creativity and alternative solutions are always encouraged.</h4>
+
+<h4 id="solution-6">Solution</h4>
+
+<h4 id="furthermore-we-wanted-to-identify-whether-there-is-a-relationship-between-a-beers-abv-and-ibu-values-and-its-classification-as-an-ipa-or-ale-to-answer-this-question-we-used-a-machine-learning-technique-called-k-nearest-neighbors-to-classify-beers-as-either-an-ipa-or-ale-based-on-their-abv-and-ibu-values-to-do-this-we-first-ran-this-analysis-multiple-times-with-different-training-and-testing-data-sets-and-different-values-of-k-which-is-the-number-of-nearest-neighbors-used-in-the-classification-here-we-happened-to-see-our-best-k-value-is-5-with-an-accuracy-rate-around-86">Furthermore, we wanted to identify whether there is a relationship between a beer’s ABV and IBU values and its classification as an IPA or Ale. To answer this question, we used a machine learning technique called K-Nearest Neighbors to classify beers as either an IPA or Ale based on their ABV and IBU values. To do this, we first ran this analysis multiple times with different training and testing data sets and different values of k, which is the number of nearest neighbors used in the classification. Here we happened to see our best k value is 5 with an accuracy rate around 86%.</h4>
+
+<h4 id="the-confusion-matrix-here-is-a-two-by-two-table-that-summarizes-the-performance-of-a-classification-model-by-comparing-its-predictions-to-the-actual-labels-in-a-test-dataset-here-the-rows-correspond-to-the-actual-classifications-and-the-columns-correspond-to-the-predicted-classifications-here-we-treat-ale-as-being-the-positive-classification-and-ipa-being-the-negative-classification-the-four-possible-outcomes-are">The confusion matrix here is a two by two table that summarizes the performance of a classification model by comparing its predictions to the actual labels in a test dataset. Here the rows correspond to the actual classifications and the columns correspond to the predicted classifications. Here we treat Ale as being the positive classification and IPA being the negative classification. The four possible outcomes are:</h4>
+
+<h4 id="true-positive-tp-the-model-correctly-predicts-ale-in-this-case-when-the-actual-is-ale-so-we-have-133-beers-correctly-classified-as-ale">True positive (TP): The model correctly predicts Ale in this case when the actual is Ale. So, we have 133 beers correctly classified as Ale</h4>
+
+<h4 id="positive-fp-the-model-predicts-ale-when-the-actual-is-ipa-so-we-have-31-beers-incorrectly-classified-as-ales-when-they-were-really-ipas-type-1-error">positive (FP): The model predicts Ale when the actual is IPA. So, we have 31 beers incorrectly classified as Ale’s when they were really IPA’s (type 1 error)</h4>
+
+<h4 id="false-negative-fn-the-model-predicts-ipa-when-the-actual-is-ale-so-we-have-13-beers-that-are-actually-ales-but-were-predicted-to-be-ipas-type-2-error">False negative (FN): The model predicts IPA when the actual is ALE. So, we have 13 beers that are actually ALE’S but were predicted to be IPAs. (type 2 error)</h4>
+
+<h4 id="and">And</h4>
+
+<h4 id="true-negative-tn-the-model-correctly-predicts-ipa-in-this-case-when-the-actual-is-ipa-so-we-have-108-beers-that-are-correctly-classified-as-not-being-ales">True negative (TN): The model correctly predicts IPA in this case when the actual is IPA. So, we have 108 beers that are correctly classified as not being ALE’s.</h4>
+
+<h4 id="we-can-observe-that-the-statistic-performance-results-of-this-knn-model-accurately-classifies-a-beer-as-an-ale-or-ipa-with-an-84-percent-accuracy-rate-which-is-pretty-good-so-we-are-confident-that-this-machine-learning-knn-model-is-correctly-classifying-the-beers-based-of-the-associated-relationship-of-abv-and-ibu">We can observe that the statistic performance results of this KNN model accurately classifies a beer as an ALE or IPA with an 84 percent accuracy rate, which is pretty good. So, we are confident that this Machine learning KNN model is correctly classifying the beers based of the associated relationship of ABV and IBU.</h4>
+
+<h4 id="we-can-visualize-the-decision-boundary-for-the-knn-model-which-is-a-straight-line-that-separates-the-different-types-of-beers-based-on-their-abv-and-ibu-values-the-knn-model-uses-this-boundary-to-classify-new-beers-as-either-ales-or-ipas-in-general-we-can-see-that-ipas-tend-to-have-higher-ibu-and-abv-ranges-but-there-seems-to-be-also-some-overlap-between-the-two-groups-the-decision-boundary-is-set-in-such-a-way-as-to-maximize-the-accuracy-of-the-knn-model-in-classifying-the-beers">We can visualize the decision boundary for the KNN model, which is a straight line that separates the different types of beers based on their ABV and IBU values. The KNN model uses this boundary to classify new beers as either Ales or IPAs. In general, we can see that IPAs tend to have higher IBU and ABV ranges, but there seems to be also some overlap between the two groups. The decision boundary is set in such a way as to maximize the accuracy of the KNN model in classifying the beers</h4>
+
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>##   Brew_ID             Name.x        City State        Name.y Beer_ID   ABV IBU
+## 1       1 NorthGate Brewing  Minneapolis    MN       Pumpion    2689 0.060  38
+## 2       1 NorthGate Brewing  Minneapolis    MN    Stronghold    2688 0.060  25
+## 3       1 NorthGate Brewing  Minneapolis    MN   Parapet ESB    2687 0.056  47
+## 4       1 NorthGate Brewing  Minneapolis    MN  Get Together    2692 0.045  50
+## 5       1 NorthGate Brewing  Minneapolis    MN Maggie's Leap    2691 0.049  26
+## 6       1 NorthGate Brewing  Minneapolis    MN    Wall's End    2690 0.048  19
+##                                 Style Ounces  IPAAle
+## 1                         Pumpkin Ale     16     Ale
+## 2                     American Porter     16  Porter
+## 3 Extra Special / Strong Bitter (ESB)     16 Neither
+## 4                        American IPA     16     IPA
+## 5                  Milk / Sweet Stout     16   Stout
+## 6                   English Brown Ale     16     Ale
+
+##  [1] "Brew_ID" "Name.x"  "City"    "State"   "Name.y"  "Beer_ID" "ABV"    
+##  [8] "IBU"     "Style"   "Ounces"  "IPAAle"
+
+##  [1] 0.8465497 0.8397661 0.8520078 0.8550487 0.8646394 0.8627680 0.8579337
+##  [8] 0.8555166 0.8524756 0.8482651 0.8472515 0.8467057 0.8466277 0.8445224
+## [15] 0.8444444 0.8414815 0.8431189 0.8424951 0.8415595 0.8411696 0.8411696
+## [22] 0.8417154 0.8421053 0.8422612 0.8422612
+</code></pre></div></div>
+
+<p><img src="ABV_and_IBU_Exploration_of_Beers_files/figure-gfm/unnamed-chunk-10-1.png" alt=""><!-- --></p>
+
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>## [1] 0.8646394
+
+## [1] 5
+
+##                
+## classifications Ale IPA Lager Neither Pilsner Porter Stout
+##         Ale     133  13     0       0       0      0     0
+##         IPA      31 108     0       0       0      0     0
+##         Lager     0   0     0       0       0      0     0
+##         Neither   0   0     0       0       0      0     0
+##         Pilsner   0   0     0       0       0      0     0
+##         Porter    0   0     0       0       0      0     0
+##         Stout     0   0     0       0       0      0     0
+
+## Confusion Matrix and Statistics
+## 
+##                
+## classifications Ale IPA Lager Neither Pilsner Porter Stout
+##         Ale     133  13     0       0       0      0     0
+##         IPA      31 108     0       0       0      0     0
+##         Lager     0   0     0       0       0      0     0
+##         Neither   0   0     0       0       0      0     0
+##         Pilsner   0   0     0       0       0      0     0
+##         Porter    0   0     0       0       0      0     0
+##         Stout     0   0     0       0       0      0     0
+## 
+## Overall Statistics
+##                                           
+##                Accuracy : 0.8456          
+##                  95% CI : (0.7983, 0.8855)
+##     No Information Rate : 0.5754          
+##     P-Value [Acc &gt; NIR] : &lt; 2.2e-16       
+##                                           
+##                   Kappa : 0.6901          
+##                                           
+##  Mcnemar's Test P-Value : NA              
+## 
+## Statistics by Class:
+## 
+##                      Class: Ale Class: IPA Class: Lager Class: Neither
+## Sensitivity              0.8110     0.8926           NA             NA
+## Specificity              0.8926     0.8110            1              1
+## Pos Pred Value           0.9110     0.7770           NA             NA
+## Neg Pred Value           0.7770     0.9110           NA             NA
+## Prevalence               0.5754     0.4246            0              0
+## Detection Rate           0.4667     0.3789            0              0
+## Detection Prevalence     0.5123     0.4877            0              0
+## Balanced Accuracy        0.8518     0.8518           NA             NA
+##                      Class: Pilsner Class: Porter Class: Stout
+## Sensitivity                      NA            NA           NA
+## Specificity                       1             1            1
+## Pos Pred Value                   NA            NA           NA
+## Neg Pred Value                   NA            NA           NA
+## Prevalence                        0             0            0
+## Detection Rate                    0             0            0
+## Detection Prevalence              0             0            0
+## Balanced Accuracy                NA            NA           NA
+
+## [1] 1412   11
+
 ## [1] IPA IPA Ale Ale IPA IPA IPA
 ## attr(,"prob")
 ## [1] 0.8000000 0.8333333 0.5000000 1.0000000 1.0000000 0.8000000 1.0000000
 ## Levels: Ale IPA Lager Neither Pilsner Porter Stout
-#We can observe the probability for this random set is 0.8000000 0.8333333 0.5000000 1.0000000 1.0000000 0.8000000 1.0000000 data pulled for ABV and IBU columns are very similar to the accuracy of our knn model model. So this gives us higher confidence that our knn model is classifying the beers correctly as  ALE or India Pale Ale.
-classifyMyBeers &lt;- data.frame(ABV = c(6,6,5,4,5, 12, 7), 
-                              IBU = c(78, 65, 55, 38, 100, 148, 98))
-classifications = knn(train[,c(7,8)],classifyMyBeers,train$IPAAle, prob = TRUE, k = kvalue)
-classifications
-############# Summary data by classification #############
-IPAAleSummary &lt;- buzzKNN %&gt;% 
-  group_by(IPAAle) %&gt;% 
-  dplyr::summarize(ABV.min = min(ABV), 
-                   ABV.med = median(ABV),
-                   ABV.max = max(ABV), 
-                   IBU.min = min(IBU), 
-                   IBU.med = median(IBU),
-                   IBU.max = max(IBU))
-view(IPAAleSummary)
-IPAAleSummary
-########################################################
-##### Replot and color by beer style ###################
-#this plot shows the relationship of ABV and IBU for IPA and ALEs
-#Linear Correlation Model for KNN
-#We can see the decision boundary for the KNN model, which is a straight line that separates the different types of beers based on their ABV and IBU values. The KNN model uses this boundary to classify new beers as either Ales or IPAs. In general, we can see that IPAs tend to have higher IBU and ABV ranges, but there seems to be also some overlap between the two groups. The decision boundary is set in such a way as to maximize the accuracy of the KNN model in classifying new beers.
-comparisonCoef &lt;- coef(lm(ABV ~ IBU, buzzKNN))
-comparisonCoef
-buzzKNN %&gt;% 
-ggplot(aes(x = IBU, y = ABV, color = IPAAle)) +
-  geom_point(show.legend = TRUE, na.rm = TRUE, position = "jitter") +
-  geom_abline(intercept =  comparisonCoef[1] , slope = comparisonCoef[2], color = "#c8102E", size = 1) +
-  theme_classic() + 
-  labs(title = "IBU vs ABV", 
-       subtitle = "MSDS Group Consultation",
-       y = "Alcohol By Volume", 
-       x = "International Bitterness Unit",
-       caption="ABV and IBU values imputed where necessary.") +
-  scale_color_manual(values = c("#c8102e","#13294b","#b1b3b3"),
-                     name = "Type of Beer",
-                     breaks = c("Ale", "IPA", "Neither"),
-                     labels = c("Ale", "IPA", "Neither"))
-#Alternative technique for classification
-#We implemented a Naive Bayes classifier based on IBU and ABV as a predictor of categorization of style of beer (IPA,Ale, or Neither)
-#Create new data frame "bayesDat for Naive Bayes classifier (Don't want to interfere with original merge_data Data Frame)
-library(dplyr)
-#Use dim function to see the number of observations we are working with.
-dim(merged_data)
-bayesDat &lt;- dplyr::filter(merged_data, IPAAle == "IPA" | IPAAle == "Ale")
-dim(bayesDat)
-#Make the classifier run properly by converting outcome to a factor
-bayesDat$IPAAle &lt;- as.factor(bayesDat$IPAAle)
-#Run this loop to run classifier 100 times to determine mean accuracy
-iterations = 100
-masterAcc = matrix(nrow = iterations,ncol=3)
-#Begin the loop
-for(j in 1:iterations)
-{
-  #change seed each iteration
-  set.seed(j)
-  #Determine training and testing indicies  
-  #70-30 split here 
-  trainIndices = sample(seq(1:length(bayesDat$IPAAle)),round(.7*length(bayesDat$IPAAle)))
-  trainBeer = bayesDat[trainIndices,]
-  testBeer = bayesDat[-trainIndices,]
-  #Generate model, table, and confusion matrix
-  model = naiveBayes(trainBeer[,c(7,8)],trainBeer$IPAAle)
-  table(predict(model,testBeer[,c(7,8)]),testBeer$IPAAle)
-  CM = confusionMatrix(table(predict(model,testBeer[,c(7,8)]),testBeer$IPAAle))
-  #Insert current accuracies
-  masterAcc[j,1] = CM$overall[1]
-  masterAcc[j,2] = CM$byClass[1]
-  masterAcc[j,3] = CM$byClass[2]
-}
-#Mean accuracy
-MeanAcc = colMeans(masterAcc)
-MeanAcc
-#Confusion matrix
-CM
-#see the number of observations allocated to train and test data frames 
-dim(trainBeer)
-dim(testBeer)
-```
-#9.	Knock their socks off!  Find one other useful inference from the data that you feel Budweiser may be able to find value in.  You must convince them why it is important and back up your conviction with appropriate statistical evidence.  
-#Solution:  
-#We can infer from this heat map that Budweiser could adjust their beer offerings to include more IPAs and ALEs, particularly those with high IBU values and average IBU respectively, to meet customer demand and capitalize on this popular beer style.
- 
-```{r}
-merged_data &lt;- merge(Breweries, Beers, by.x = "Brew_ID", by.y = "Brewery_id", all = TRUE)
-merged_data &lt;- na.omit(merged_data)
-library(tm) #text mining library provides the stopwords() function
-library(tidyr)
-library(plyr)
-library(jsonlite)
-library(dplyr)
-library(tidyverse)
-library(ggplot2)
-library(stringr)
-library(plotly)
-library(ggthemes)
-library(caret)
-library(class)
-library(e1071)
-library(usmap)
-merged_data$IPAAles = case_when(grepl("\\bIPA\\b", merged_data$Style, ignore.case = TRUE) ~ "IPA",
-grepl("\\bindia pale ale\\b", merged_data$Style, ignore.case = TRUE) ~ "IPA",
-grepl("\\bale\\b", merged_data$Style, ignore.case = TRUE ) ~ "Ale",
-grepl("\\blager\\b", merged_data$Style, ignore.case = TRUE) ~ "Lager",
-grepl("\\bstout\\b", merged_data$Style, ignore.case = TRUE) ~ "Stout",
-grepl("\\bpilsner\\b", merged_data$Style, ignore.case = TRUE) ~ "Pilsner",
-grepl("\\bzymurgy\\b", merged_data$Style, ignore.case = TRUE) ~ "Zymurgy",
-grepl("\\bshandy\\b", merged_data$Style, ignore.case = TRUE) ~ "Shandy",
-grepl("\\bporter\\b", merged_data$Style, ignore.case = TRUE) ~ "Porter",
-TRUE ~ "Neither")
-merged_data$IPAAles &lt;- as.factor(merged_data$IPAAles)
 
-#We can infer from this heat map that Budweiser could adjust their beer offerings to include more IPAs, particularly those with high IBU values, to meet customer demand and capitalize on this popular beer style.
-# plot style by IBU
-beermeIBU &lt;- merged_data %&gt;%
-mutate(IBUControlFact = cut(IBU, breaks = c(-10,21,57, 138),
-labels = c("Low IBU","Average IBU","High IBU"))) %&gt;%
-count(IPAAles, IBUControlFact) %&gt;%
-ggplot(aes(x=reorder(IPAAles, -n), IBUControlFact)) +
-geom_tile(mapping = aes(fill = n)) +
-scale_fill_gradient(low = "#AFDBF5", high = "#012169") +
-labs(title = "IBU Assessment of Popular Beer Styles",
-subtitle = "MSDS Consulting Group",
-y = NULL,
-x = "Styles of Beer",
-caption="IBU values imputed where necessary.") +
-theme_classic()
-#ggplotly(beermeIBU)
-beermeIBU
+## # A tibble: 2 × 7
+##   IPAAle ABV.min ABV.med ABV.max IBU.min IBU.med IBU.max
+##   &lt;fct&gt;    &lt;dbl&gt;   &lt;dbl&gt;   &lt;dbl&gt;   &lt;int&gt;   &lt;dbl&gt;   &lt;int&gt;
+## 1 Ale      0.035  0.0545   0.099       4      30     115
+## 2 IPA      0.038  0.068    0.099      30      70     138
 
+##  (Intercept)          IBU 
+## 0.0449022141 0.0003380218
 
-```
-#In conclusion, our study focused on identifying the number of breweries present in each state while also ensuring accurate data merging by matching the first and last six observations. Additionally, we addressed missing values and computed the median ABV and IBU for each state. By examining the summary statistics and distributions of the ABV variable, we were able to determine the state with the maximum ABV and IBU values. We also explored any potential relationship between bitterness and alcohol content, and investigated the differences between IPAs and other types of Ales in terms of IBU and ABV using KNN. Our data science findings provided us with the necessary insights to make important strategic decisions for Budweiser, and we made inferences to provide advice accordingly.
+## Warning: Using `size` aesthetic for lines was deprecated in ggplot2 3.4.0.
+## ℹ Please use `linewidth` instead.
+## This warning is displayed once every 8 hours.
+## Call `lifecycle::last_lifecycle_warnings()` to see where this warning was
+## generated.
+</code></pre></div></div>
 
-</p></body></html>
+<p><img src="ABV_and_IBU_Exploration_of_Beers_files/figure-gfm/unnamed-chunk-10-2.png" alt=""><!-- --></p>
+
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>## [1] 1412   11
+
+## [1] 949  11
+
+## [1] 0.8473333 0.8744054 0.8094740
+
+## Confusion Matrix and Statistics
+## 
+##          
+##           Ale IPA Lager Neither Pilsner Porter Stout
+##   Ale     149  26     0       0       0      0     0
+##   IPA      18  92     0       0       0      0     0
+##   Lager     0   0     0       0       0      0     0
+##   Neither   0   0     0       0       0      0     0
+##   Pilsner   0   0     0       0       0      0     0
+##   Porter    0   0     0       0       0      0     0
+##   Stout     0   0     0       0       0      0     0
+## 
+## Overall Statistics
+##                                           
+##                Accuracy : 0.8456          
+##                  95% CI : (0.7983, 0.8855)
+##     No Information Rate : 0.586           
+##     P-Value [Acc &gt; NIR] : &lt; 2.2e-16       
+##                                           
+##                   Kappa : 0.6786          
+##                                           
+##  Mcnemar's Test P-Value : NA              
+## 
+## Statistics by Class:
+## 
+##                      Class: Ale Class: IPA Class: Lager Class: Neither
+## Sensitivity              0.8922     0.7797           NA             NA
+## Specificity              0.7797     0.8922            1              1
+## Pos Pred Value           0.8514     0.8364           NA             NA
+## Neg Pred Value           0.8364     0.8514           NA             NA
+## Prevalence               0.5860     0.4140            0              0
+## Detection Rate           0.5228     0.3228            0              0
+## Detection Prevalence     0.6140     0.3860            0              0
+## Balanced Accuracy        0.8359     0.8359           NA             NA
+##                      Class: Pilsner Class: Porter Class: Stout
+## Sensitivity                      NA            NA           NA
+## Specificity                       1             1            1
+## Pos Pred Value                   NA            NA           NA
+## Neg Pred Value                   NA            NA           NA
+## Prevalence                        0             0            0
+## Detection Rate                    0             0            0
+## Detection Prevalence              0             0            0
+## Balanced Accuracy                NA            NA           NA
+
+## [1] 664  11
+
+## [1] 285  11
+</code></pre></div></div>
+
+<h4 id="9-knock-their-socks-off-find-one-other-useful-inference-from-the-data-that-you-feel-budweiser-may-be-able-to-find-value-in-you-must-convince-them-why-it-is-important-and-back-up-your-conviction-with-appropriate-statistical-evidence">9. Knock their socks off! Find one other useful inference from the data that you feel Budweiser may be able to find value in. You must convince them why it is important and back up your conviction with appropriate statistical evidence.</h4>
+
+<h4 id="solution-7">Solution:</h4>
+
+<h4 id="we-can-infer-from-this-heat-map-that-budweiser-could-adjust-their-beer-offerings-to-include-more-ipas-and-ales-particularly-those-with-high-ibu-values-and-average-ibu-respectively-to-meet-customer-demand-and-capitalize-on-this-popular-beer-style">We can infer from this heat map that Budweiser could adjust their beer offerings to include more IPAs and ALEs, particularly those with high IBU values and average IBU respectively, to meet customer demand and capitalize on this popular beer style.</h4>
+
+<p><img src="ABV_and_IBU_Exploration_of_Beers_files/figure-gfm/unnamed-chunk-11-1.png" alt=""><!-- --></p>
+
+<h3 id="in-conclusion-our-study-focused-on-identifying-the-number-of-breweries-present-in-each-state-while-also-ensuring-accurate-data-merging-by-matching-the-first-and-last-six-observations-additionally-we-addressed-missing-values-and-computed-the-median-abv-and-ibu-for-each-state-by-examining-the-summary-statistics-and-distributions-of-the-abv-variable-we-were-able-to-determine-the-state-with-the-maximum-abv-and-ibu-values-we-also-explored-any-potential-relationship-between-bitterness-and-alcohol-content-and-investigated-the-differences-between-ipas-and-other-types-of-ales-in-terms-of-ibu-and-abv-using-knn-our-data-science-findings-provided-us-with-the-necessary-insights-to-make-important-strategic-decisions-for-budweiser-and-we-made-inferences-to-provide-advice-accordingly">In conclusion, our study focused on identifying the number of breweries present in each state while also ensuring accurate data merging by matching the first and last six observations. Additionally, we addressed missing values and computed the median ABV and IBU for each state. By examining the summary statistics and distributions of the ABV variable, we were able to determine the state with the maximum ABV and IBU values. We also explored any potential relationship between bitterness and alcohol content, and investigated the differences between IPAs and other types of Ales in terms of IBU and ABV using KNN. Our data science findings provided us with the necessary insights to make important strategic decisions for Budweiser, and we made inferences to provide advice accordingly.</h3>
+
+          </article>
+
+        </div>
+
+    </div>
+
+    <!-- Footer -->    
+    <footer class="fixed-bottom">
+      <div class="container mt-0">
+        © Copyright 2026 Sakava  Kiv. Powered by <a href="https://jekyllrb.com/" target="_blank" rel="external nofollow noopener">Jekyll</a> with <a href="https://github.com/alshedivat/al-folio" rel="external nofollow noopener" target="_blank">al-folio</a> theme. Hosted by <a href="https://pages.github.com/" target="_blank" rel="external nofollow noopener">GitHub Pages</a>. Photos from <a href="https://unsplash.com" target="_blank" rel="external nofollow noopener">Unsplash</a>.
+
+      </div>
+    </footer>
+
+    <!-- JavaScripts -->
+    <!-- jQuery -->
+  <script src="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js" integrity="sha256-/xUj+3OJU5yExlq6GSYGSHk7tPXikynS7ogEvDej/m4=" crossorigin="anonymous"></script>
+
+    <!-- Bootsrap & MDB scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.1/dist/js/bootstrap.bundle.min.js" integrity="sha256-fgLAgv7fyCGopR/gBNq2iW3ZKIdqIcyshnUULC4vex8=" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mdbootstrap@4.20.0/js/mdb.min.js" integrity="sha256-NdbiivsvWt7VYCt6hYNT3h/th9vSTL4EDWeGs5SN3DA=" crossorigin="anonymous"></script>
+
+    <!-- Masonry & imagesLoaded -->
+  <script defer src="https://cdn.jsdelivr.net/npm/masonry-layout@4.2.2/dist/masonry.pkgd.min.js" integrity="sha256-Nn1q/fx0H7SNLZMQ5Hw5JLaTRZp0yILA/FRexe19VdI=" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/imagesloaded@4/imagesloaded.pkgd.min.js"></script>
+  <script defer src="/assets/js/masonry.js" type="text/javascript"></script>
+    
+  <!-- Medium Zoom JS -->
+  <script defer src="https://cdn.jsdelivr.net/npm/medium-zoom@1.0.8/dist/medium-zoom.min.js" integrity="sha256-7PhEpEWEW0XXQ0k6kQrPKwuoIomz8R8IYyuU1Qew4P8=" crossorigin="anonymous"></script>
+  <script defer src="/assets/js/zoom.js"></script><!-- Load Common JS -->
+  <script defer src="/assets/js/common.js"></script>
+  <script defer src="/assets/js/copy_code.js" type="text/javascript"></script>
+
+    
+  <script async src="https://d1bxh8uas1mnw7.cloudfront.net/assets/embed.js"></script>
+  <script async src="https://badge.dimensions.ai/badge.js"></script>
+
+    <!-- MathJax -->
+  <script type="text/javascript">
+    window.MathJax = {
+      tex: {
+        tags: 'ams'
+      }
+    };
+  </script>
+  <script defer type="text/javascript" id="MathJax-script" src="https://cdn.jsdelivr.net/npm/mathjax@3.2.0/es5/tex-mml-chtml.js"></script>
+  <script defer src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+
+    
+    
+
+<!-- Scrolling Progress Bar -->
+<script type="text/javascript">
+  /*
+   * This JavaScript code has been adapted from the article 
+   * https://css-tricks.com/reading-position-indicator/ authored by Pankaj Parashar, 
+   * published on the website https://css-tricks.com on the 7th of May, 2014.
+   * Couple of changes were made to the original code to make it compatible 
+   * with the `al-foio` theme.
+   */
+  const progressBar = $("#progress");
+  /*
+   * We set up the bar after all elements are done loading.
+   * In some cases, if the images in the page are larger than the intended
+   * size they'll have on the page, they'll be resized via CSS to accomodate
+   * the desired size. This mistake, however, breaks the computations as the
+   * scroll size is computed as soon as the elements finish loading.
+   * To account for this, a minimal delay was introduced before computing the
+   * values.
+   */
+  window.onload = function () {
+    setTimeout(progressBarSetup, 50);
+  };
+  /*
+   * We set up the bar according to the browser.
+   * If the browser supports the progress element we use that.
+   * Otherwise, we resize the bar thru CSS styling
+   */
+  function progressBarSetup() {
+    if ("max" in document.createElement("progress")) {
+      initializeProgressElement();
+      $(document).on("scroll", function() {
+        progressBar.attr({ value: getCurrentScrollPosition() });
+      });
+      $(window).on("resize", initializeProgressElement);
+    } else {
+      resizeProgressBar();
+      $(document).on("scroll", resizeProgressBar);
+      $(window).on("resize", resizeProgressBar);
+    }
+  }
+  /*
+   * The vertical scroll position is the same as the number of pixels that
+   * are hidden from view above the scrollable area. Thus, a value > 0 is
+   * how much the user has scrolled from the top
+   */
+  function getCurrentScrollPosition() {
+    return $(window).scrollTop();
+  }
+
+  function initializeProgressElement() {
+    let navbarHeight = $("#navbar").outerHeight(true);
+    $("body").css({ "padding-top": navbarHeight });
+    $("progress-container").css({ "padding-top": navbarHeight });
+    progressBar.css({ top: navbarHeight });
+    progressBar.attr({
+      max: getDistanceToScroll(),
+      value: getCurrentScrollPosition(),
+    });
+  }
+  /*
+   * The offset between the html document height and the browser viewport
+   * height will be greater than zero if vertical scroll is possible.
+   * This is the distance the user can scroll
+   */
+  function getDistanceToScroll() {
+    return $(document).height() - $(window).height();
+  }
+
+  function resizeProgressBar() {
+    progressBar.css({ width: getWidthPercentage() + "%" });
+  }
+  // The scroll ratio equals the percentage to resize the bar
+  function getWidthPercentage() {
+    return (getCurrentScrollPosition() / getDistanceToScroll()) * 100;
+  }
+</script>
+
+  </body>
+</html>
