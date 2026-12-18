@@ -5,10 +5,10 @@ output: github_document
 always_allow_html: true
 ---
 
-#1. How many breweries are present in each state?  
-#Solution:  
-#We can observe from the ordered bar plot the number of breweries that are present in each state.
-```{r}
+#### 1. How many breweries are present in each state?  
+#### Solution:  
+#### We can observe from the ordered bar plot the number of breweries that are present in each state.
+```{r, echo=FALSE}
 #libraries
 library(tm) #text mining library provides the stopwords() function
 library(tidyr)
@@ -43,8 +43,46 @@ Beers = read.csv(file.choose(), header = TRUE)
 #how many states are in the usa, by googling we see that there are 50 states
 
 ```
-#US Heat map of the number of Breweries for each state
-```{r}
+#### US Heat map of the number of Breweries for each state
+```{r, echo=FALSE}
+
+library(dplyr)
+library(plotly)
+# group by state and count number of breweries for each state
+Breweries_by_State <- Breweries %>%
+  group_by(State) %>%
+  dplyr::summarize(num_Breweries = n()) 
+
+Breweries_by_State$region <- c("alabama", "alaska", "arizona", "arkansas", "california", 
+                "colorado", "connecticut","district of columbia", "delaware", "florida", "georgia", 
+                "hawaii", "idaho", "illinois", "indiana", "iowa", "kansas", 
+                "kentucky", "louisiana", "maine", "maryland", "massachusetts", 
+                "michigan", "minnesota", "mississippi", "missouri", "montana", 
+                "nebraska", "nevada", "new hampshire", "new jersey", "new mexico", 
+                "new york", "north carolina", "north dakota", "ohio", "oklahoma", 
+                "oregon", "pennsylvania", "rhode island", "south carolina", "south dakota", 
+                "tennessee", "texas", "utah", "vermont", "virginia", "washington", 
+                "west virginia", "wisconsin", "wyoming")
+
+
+Breweries_by_State
+dim(Breweries_by_State)
+#drop that first column
+Breweries_by_State = Breweries_by_State[-1]
+head(Breweries_by_State)
+states <- map_data("state")
+head(states)
+
+#merge states and Breweries_by_State tables
+#If all.x = TRUE, then all rows from the "x" data frame will be included in the output, even if there is no matching row in the "y" data frame. If all.x = FALSE (the default), then only the rows from the "x" data frame that have a match in the "y" data frame will be included in the output.
+map.df <- merge(states,Breweries_by_State, by="region", all.x=T)
+head(map.df)
+#map.df
+#order 
+map.df <- map.df[order(map.df$order),]
+head(map.df)
+#plot Map
+
 #alternative way to create US heat map, but does not knit for some reason
 #library(usmap)
 #US heat map of breweries 
@@ -86,11 +124,19 @@ head(map.df)
 #order 
 map.df <- map.df[order(map.df$order),]
 head(map.df)
-#plot Map
 
+#plot Map
+ggplot(map.df, aes(x=long,y=lat,group=group))+
+  geom_polygon(aes(fill=num_Breweries))+
+  geom_path()+ 
+   scale_fill_gradient(low = "white", high = "red", na.value = "grey90")+
+  ggtitle("Number of Breweries by State")+
+coord_map() +
+theme(legend.position = "bottom", legend.justification = "left") +
+labs(fill = "Brewery Count")
 ```
-#Bar Plot of Number of Breweries
-```{r}
+#### Bar Plot of Number of Breweries
+```{r, echo=FALSE}
 #bar plot of the number of breweries by state in descending order from left to right
 Breweries_by_State <- Breweries %>%
 group_by(State) %>%
@@ -103,7 +149,8 @@ xlab("State") +
 ylab("Number of breweries") +
 ggtitle("Total Brewery Count Per State") +
 theme(axis.text.x = element_text(angle = 45, hjust = 0.5, size = 8), axis.text.y=element_text(size=13), text=element_text(size=20), legend.position = "none")
-ggplotly(gg)
+#ggplotly(gg)
+gg
 
 #max number of breweries
 max_breweries <- max(Breweries_by_State$num_Breweries)
@@ -130,10 +177,10 @@ mean(Breweries_by_State$num_Breweries)
 #the mean number of breweries for states in the US are around 10.94 or 11
 
 ```
-#2. Merge beer data with the breweries data. Print the first 6 observations and the last six observations to check the merged file.  (RMD only, this does not need to be included in the presentation or the deck.)  
-#Solution  
-#We merged the data and checked that the first 6 and last 6 observations matched up with the head and tail function. This match show that the Breweries and Beer data were merged correctly.  
-```{r}
+#### 2. Merge beer data with the breweries data. Print the first 6 observations and the last six observations to check the merged file.  (RMD only, this does not need to be included in the presentation or the deck.)  
+#### Solution  
+#### We merged the data and checked that the first 6 and last 6 observations matched up with the head and tail function. This match show that the Breweries and Beer data were merged correctly.  
+```{r, echo=FALSE}
 #get a feel for data by returning first 6 rows
 head(Beers)
 #get dimension of the data via number of rows and number columns
@@ -164,13 +211,13 @@ head(merged_data, n = 6)
 # Print the last 6 observations of the merged data
 tail(merged_data, n = 6)
 ```
-#3. Address the missing values in each column.  
-#Solution:  
-#We addressed the missing values in each column found in our data. Specifically, we found that there were some missing values in the ABV and IBU columns for quite a few beers across different breweries. So, we wanted to see the missing ABV and IBU values to get an idea as to how those data points are spread across the beers overall.  
-#We can see the missing ABV values spread out over the many present ones in this dataset. This gives us confidence that suggests that the data is missing completely at random, so we do not need to include those beers with missing values in our analysis.  
-#We plotted the missing IBU values alongside the present IBU values and the scatter plot presents the missing values that are spread out randomly across the dataset. This is good news, because if the missing values were systematic, it could indicate errors in the data collection process. This random distribution suggests that the missing values is due to chance and not related to any specific characteristics of the different beers in style, state location, or the dataset. Overall, this insight provides us with confidence that the records aren't missing due to any specific bias or systematic errors.  
+#### 3. Address the missing values in each column.  
+#### Solution:  
+#### We addressed the missing values in each column found in our data. Specifically, we found that there were some missing values in the ABV and IBU columns for quite a few beers across different breweries. So, we wanted to see the missing ABV and IBU values to get an idea as to how those data points are spread across the beers overall.  
+#### We can see the missing ABV values spread out over the many present ones in this dataset. This gives us confidence that suggests that the data is missing completely at random, so we do not need to include those beers with missing values in our analysis.  
+#### We plotted the missing IBU values alongside the present IBU values and the scatter plot presents the missing values that are spread out randomly across the dataset. This is good news, because if the missing values were systematic, it could indicate errors in the data collection process. This random distribution suggests that the missing values is due to chance and not related to any specific characteristics of the different beers in style, state location, or the dataset. Overall, this insight provides us with confidence that the records aren't missing due to any specific bias or systematic errors.  
 
-```{r}
+```{r, echo=FALSE}
 #Delete all if missing completely at random
 #First we need to check for missing values
 dim(merged_data)
@@ -256,11 +303,11 @@ gg
 dim(merged_data)
 #merged_data
 ```
-#4. Compute the median alcohol content and international bitterness unit for each state. Plot a bar chart to compare.  
-#Solution:  
-#Moving on, we computed the median Alcohol By Volume or ABV. It is a standard measure used to indicate the alcoholic percentage in beverages. And the International Bitterness Units (IBU) measures the bitterness of the beer, which is primarily determined by the number of hops used during the brewing process. The IBU's are used to provide a standardized scale for measuring bitterness from 0 (no bitterness) to over a 100 (extremely bitter). We showed this with two barplots for Median ABV and Median IBU respectively.   
+#### 4. Compute the median alcohol content and international bitterness unit for each state. Plot a bar chart to compare.  
+#### Solution:  
+#### Moving on, we computed the median Alcohol By Volume or ABV. It is a standard measure used to indicate the alcoholic percentage in beverages. And the International Bitterness Units (IBU) measures the bitterness of the beer, which is primarily determined by the number of hops used during the brewing process. The IBU's are used to provide a standardized scale for measuring bitterness from 0 (no bitterness) to over a 100 (extremely bitter). We showed this with two barplots for Median ABV and Median IBU respectively.   
 
-```{r}
+```{r, echo=FALSE}
 
 #ABV & IBU by State 
 #Moving on, we computed the median alcohol ABV which stands for Alcohol By Volume. It is a standard measure used to indicate the percentage of alcohol in alcoholic beverages and the (IBU) which stands for International Bitterness Units. It's worth a reminder that it is a measure of the bitterness of beer, which is primarily determined by the amount of hops used during the brewing process. IBUs are used to provide a standardized scale for measuring the bitterness of different beers, and can range from 0 (no bitterness) to well over 100 (extremely bitter). We plotted the Median ABV and IBU for each state and plotted a bar chart to compare them.
@@ -312,10 +359,10 @@ gg <- ggplot(grouped_data, aes(x = reorder(State, median_IBU), y = median_IBU)) 
 #ggplotly(gg) 
 gg
 ```
-#5. Which state has the maximum alcoholic (ABV) beer? Which state has the most bitter (IBU) beer?  
-#Solution:  
-# We can observe from the bar plots that Colorado has the highest ABV beer and Oregon has the highest IBU.  
-```{r}
+#### 5. Which state has the maximum alcoholic (ABV) beer? Which state has the most bitter (IBU) beer?  
+#### Solution:  
+#### We can observe from the bar plots that Colorado has the highest ABV beer and Oregon has the highest IBU.  
+```{r, echo=FALSE}
 #we can observe that Colorado as a state has the highest ABV and Oregon has the highest IBU in the US
 #sanity check see output of max for yourself for ABV and IBU to compare against Bar Chart
 #State with max ABV
@@ -382,14 +429,15 @@ gg<- ggplot(grouped_data, aes(x = reorder(State, max_IBU), y = max_IBU, fill = S
 #ggplotly(gg)
 gg
 ```
-#6. Comment on the summary statistics and distribution of the ABV variable.  
-#Solution:  
-#Here we can see a table of the summary statistics.   
-#Observe that we have the minimum ABV level of 0% for non-alcoholic beers, a maximum ABV level of 12.8%, a Median ABV level of 5.6% and a Mean ABV level of 5.97%.
-#Here we see a histogram of ABV values. Observe that there is a wide range of values for the ABV variable, with many of the value in the range of 4-7%. The distribution appears to be unimodal. Also notice the histogram is roughly symmetric except for the long right tail, which indicates that there are some beers with high ABV values that are considered outliers in this case a Colorado beer.  
-#In general, the ABV variable shows a reasonable range and distribution of values for beer, with most of the beers having a relatively moderate alcohol content.   
 
-```{r}
+#### 6. Comment on the summary statistics and distribution of the ABV variable.     
+#### Solution:  
+#### Here we can see a table of the summary statistics.   
+#### Observe that we have the minimum ABV level of 0% for non-alcoholic beers, a maximum ABV level of 12.8%, a Median ABV level of 5.6% and a Mean ABV level of 5.97%.
+#### Here we see a histogram of ABV values. Observe that there is a wide range of values for the ABV variable, with many of the value in the range of 4-7%. The distribution appears to be unimodal. Also notice the histogram is roughly symmetric except for the long right tail, which indicates that there are some beers with high ABV values that are considered outliers in this case a Colorado beer.  
+#### In general, the ABV variable shows a reasonable range and distribution of values for beer, with most of the beers having a relatively moderate alcohol content.   
+
+```{r, echo=FALSE}
 #From the summary statistics and the distribution plot, we can see that the ABV variable has a minimum value of 0%, a maximum value of 12.7%, and a median value of 5.6%. The mean value is slightly higher at 5.97%, which suggests that the distribution is positively skewed, as can be seen from the longer tail on the right side of the histogram.
 
 # Calculate summary statistics for ABV
@@ -417,13 +465,15 @@ gg <- ggplot(merged_data, aes(x = ABV)) +
 #ggplotly(gg)
 gg
 ```
-#7. Is there an apparent relationship between the bitterness of the beer and its alcoholic content? Draw a scatter plot.  Make your best judgment of a relationship and EXPLAIN your answer.  
-#Solution:  
-#Now we explored if there exist an apparent relationship between the bitterness of the beer and its alcoholic content. We can observe this relationship between the alcoholic content (ABV) and bitterness (IBU) of the beers.   
-#The gray dots represent individual beers, and the red line represents a smoothed curve fit of the data.   
-#Overall, there appears to be a slight positive relationship associated between ABV and IBU, but we can see a downward trend later since we account for an outlier that has a high ABV but lower IBU. As the alcoholic content of beer increases, so does its bitterness, as indicated by the general upward trend of the red curve. However, the relationship is not very strong, as there is quite a bit of variability in IBU values for any given ABV value. This suggests that while there is some relationship associated between ABV and IBU, other factors such as the type of beer, brewing methods, and ingredient choices are also important in determining the bitterness of a beer.    
 
-```{r}
+
+#### 7. Is there an apparent relationship between the bitterness of the beer and its alcoholic content? Draw a scatter plot.  Make your best judgment of a relationship and EXPLAIN your answer.  
+#### Solution:  
+#### Now we explored if there exist an apparent relationship between the bitterness of the beer and its alcoholic content. We can observe this relationship between the alcoholic content (ABV) and bitterness (IBU) of the beers.   
+#### The gray dots represent individual beers, and the red line represents a smoothed curve fit of the data.   
+#### Overall, there appears to be a slight positive relationship associated between ABV and IBU, but we can see a downward trend later since we account for an outlier that has a high ABV but lower IBU. As the alcoholic content of beer increases, so does its bitterness, as indicated by the general upward trend of the red curve. However, the relationship is not very strong, as there is quite a bit of variability in IBU values for any given ABV value. This suggests that while there is some relationship associated between ABV and IBU, other factors such as the type of beer, brewing methods, and ingredient choices are also important in determining the bitterness of a beer.    
+
+```{r, echo=FALSE}
 library(ggplot2)
 
 merged_data <- merge(Breweries, Beers, by.x = "Brew_ID", by.y = "Brewery_id", all = TRUE)
@@ -445,18 +495,20 @@ gg <- ggplot(merged_data, aes(x = ABV, y = IBU)) +
 gg
 
 ```
-#8. Budweiser would also like to investigate the difference with respect to IBU and ABV between IPAs (India Pale Ales) and other types of Ale (any beer with "Ale" in its name other than IPA). You decide to use KNN classification to investigate this relationship. Provide statistical evidence one way or the other. In addition, while you have decided to use KNN to investigate this relationship (KNN is required) you may also feel free to supplement your response to this question with any other methods or techniques you have learned. Creativity and alternative solutions are always encouraged.  
-#Solution  
-#Furthermore, we wanted to identify whether there is a relationship between a beer's ABV and IBU values and its classification as an IPA or Ale. To answer this question, we used a machine learning technique called K-Nearest Neighbors to classify beers as either an IPA or Ale based on their ABV and IBU values. To do this, we first ran this analysis multiple times with different training and testing data sets and different values of k, which is the number of nearest neighbors used in the classification. Here we happened to see our best k value is 5 with an accuracy rate around 86%.  
-#The confusion matrix here is a two by two table that summarizes the performance of a classification model by comparing its predictions to the actual labels in a test dataset. Here the rows correspond to the actual classifications and the columns correspond to the predicted classifications. Here we treat Ale as being the positive classification and IPA being the negative classification. The four possible outcomes are:  
-#True positive (TP): The model correctly predicts Ale in this case when the actual is Ale. So, we have 133 beers correctly classified as Ale  
-#False positive (FP): The model predicts Ale when the actual is IPA. So, we have 31 beers incorrectly classified as Ale’s when they were really IPA’s (type 1 error)  
-#False negative (FN): The model predicts IPA when the actual is ALE. So, we have 13 beers that are actually  ALE’S but were predicted to be IPAs. (type 2 error)  
-#And   
-#True negative (TN): The model correctly predicts IPA in this case when the actual is IPA. So, we have 108 beers that are correctly classified as not being ALE’s.  
-#We can observe that the statistic performance results of this KNN model accurately classifies a beer as an ALE or IPA with an 84 percent accuracy rate, which is pretty good. So, we are confident that this Machine learning KNN model is correctly classifying the beers based of the associated relationship of ABV and IBU.   
-#We can visualize the decision boundary for the KNN model, which is a straight line that separates the different types of beers based on their ABV and IBU values. The KNN model uses this boundary to classify new beers as either Ales or IPAs. In general, we can see that IPAs tend to have higher IBU and ABV ranges, but there seems to be also some overlap between the two groups. The decision boundary is set in such a way as to maximize the accuracy of the KNN model in classifying the beers  
-```{r}
+
+
+#### 8.Budweiser would also like to investigate the difference with respect to IBU and ABV between IPAs (India Pale Ales) and other types of Ale (any beer with "Ale" in its name other than IPA). You decide to use KNN classification to investigate this relationship. Provide statistical evidence one way or the other. In addition, while you have decided to use KNN to investigate this relationship (KNN is required) you may also feel free to supplement your response to this question with any other methods or techniques you have learned. Creativity and alternative solutions are always encouraged.  
+#### Solution  
+#### Furthermore, we wanted to identify whether there is a relationship between a beer's ABV and IBU values and its classification as an IPA or Ale. To answer this question, we used a machine learning technique called K-Nearest Neighbors to classify beers as either an IPA or Ale based on their ABV and IBU values. To do this, we first ran this analysis multiple times with different training and testing data sets and different values of k, which is the number of nearest neighbors used in the classification. Here we happened to see our best k value is 5 with an accuracy rate around 86%.  
+#### The confusion matrix here is a two by two table that summarizes the performance of a classification model by comparing its predictions to the actual labels in a test dataset. Here the rows correspond to the actual classifications and the columns correspond to the predicted classifications. Here we treat Ale as being the positive classification and IPA being the negative classification. The four possible outcomes are:  
+#### True positive (TP): The model correctly predicts Ale in this case when the actual is Ale. So, we have 133 beers correctly classified as Ale  
+####  positive (FP): The model predicts Ale when the actual is IPA. So, we have 31 beers incorrectly classified as Ale’s when they were really IPA’s (type 1 error)  
+#### False negative (FN): The model predicts IPA when the actual is ALE. So, we have 13 beers that are actually  ALE’S but were predicted to be IPAs. (type 2 error)  
+#### And   
+#### True negative (TN): The model correctly predicts IPA in this case when the actual is IPA. So, we have 108 beers that are correctly classified as not being ALE’s.  
+#### We can observe that the statistic performance results of this KNN model accurately classifies a beer as an ALE or IPA with an 84 percent accuracy rate, which is pretty good. So, we are confident that this Machine learning KNN model is correctly classifying the beers based of the associated relationship of ABV and IBU.   
+#### We can visualize the decision boundary for the KNN model, which is a straight line that separates the different types of beers based on their ABV and IBU values. The KNN model uses this boundary to classify new beers as either Ales or IPAs. In general, we can see that IPAs tend to have higher IBU and ABV ranges, but there seems to be also some overlap between the two groups. The decision boundary is set in such a way as to maximize the accuracy of the KNN model in classifying the beers  
+```{r, echo=FALSE}
 # First we wanted to show different categories of beers of what we are working with.
 # add lager, stout, pilsner, zymurgy, shandy, porter to the broader style list
 # notice merged_Data will have a column called IPAALE to categorize each beer as an IPA, ALE, LAGER, STOUT, PILSNER, ZYMURGY, SHANDY, PORTER, OR NEITHER and get these key words if they are found in the style column of the style name using the grepl function.
@@ -613,11 +665,13 @@ CM
 dim(trainBeer)
 dim(testBeer)
 ```
-#9.	Knock their socks off!  Find one other useful inference from the data that you feel Budweiser may be able to find value in.  You must convince them why it is important and back up your conviction with appropriate statistical evidence.  
-#Solution:  
-#We can infer from this heat map that Budweiser could adjust their beer offerings to include more IPAs and ALEs, particularly those with high IBU values and average IBU respectively, to meet customer demand and capitalize on this popular beer style.
+
+
+#### 9. Knock their socks off!  Find one other useful inference from the data that you feel Budweiser may be able to find value in.  You must convince them why it is important and back up your conviction with appropriate statistical evidence.  
+#### Solution:  
+#### We can infer from this heat map that Budweiser could adjust their beer offerings to include more IPAs and ALEs, particularly those with high IBU values and average IBU respectively, to meet customer demand and capitalize on this popular beer style.
  
-```{r}
+```{r, echo=FALSE}
 merged_data <- merge(Breweries, Beers, by.x = "Brew_ID", by.y = "Brewery_id", all = TRUE)
 merged_data <- na.omit(merged_data)
 library(tm) #text mining library provides the stopwords() function
@@ -666,5 +720,7 @@ beermeIBU
 
 
 ```
-#In conclusion, our study focused on identifying the number of breweries present in each state while also ensuring accurate data merging by matching the first and last six observations. Additionally, we addressed missing values and computed the median ABV and IBU for each state. By examining the summary statistics and distributions of the ABV variable, we were able to determine the state with the maximum ABV and IBU values. We also explored any potential relationship between bitterness and alcohol content, and investigated the differences between IPAs and other types of Ales in terms of IBU and ABV using KNN. Our data science findings provided us with the necessary insights to make important strategic decisions for Budweiser, and we made inferences to provide advice accordingly.
+
+
+### In conclusion, our study focused on identifying the number of breweries present in each state while also ensuring accurate data merging by matching the first and last six observations. Additionally, we addressed missing values and computed the median ABV and IBU for each state. By examining the summary statistics and distributions of the ABV variable, we were able to determine the state with the maximum ABV and IBU values. We also explored any potential relationship between bitterness and alcohol content, and investigated the differences between IPAs and other types of Ales in terms of IBU and ABV using KNN. Our data science findings provided us with the necessary insights to make important strategic decisions for Budweiser, and we made inferences to provide advice accordingly.
 
