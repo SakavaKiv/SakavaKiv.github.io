@@ -2,7 +2,7 @@
 layout: page
 title: Exploration of ABV & IBU of Beers
 description: Exploration of ABV and IBU of Beers
-img: assets/img/abvibubeer.PNG
+img: assets/img/abvibubeer.png
 importance: 3
 category: work
 ---
